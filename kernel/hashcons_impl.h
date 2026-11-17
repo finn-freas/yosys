@@ -112,7 +112,7 @@ HashConsPool<Derived, Node, Ref>::HashConsPool() { rebuild_index(); }
 
 template<typename Derived, typename Node, typename Ref>
 HashConsPool<Derived, Node, Ref>::HashConsPool(HashConsPool&& other)
-	: backing(std::move(other.backing)), table(std::move(other.table)), free_list(std::move(other.free_list)) {
+	: backing(std::move(other.backing)), table(std::move(other.table)), free_list(std::move(other.free_list)), index_entries(other.index_entries) {
 	other.reset();
 }
 
@@ -122,6 +122,7 @@ HashConsPool<Derived, Node, Ref>& HashConsPool<Derived, Node, Ref>::operator=(Ha
 		backing = std::move(other.backing);
 		table = std::move(other.table);
 		free_list = std::move(other.free_list);
+		index_entries = other.index_entries;
 		other.reset();
 	}
 	return *this;
@@ -143,6 +144,7 @@ void HashConsPool<Derived, Node, Ref>::rebuild_index() {
 			free_list.push_back(idx);
 	std::sort(free_list.begin(), free_list.end(), std::greater<size_t>());
 	table.assign(std::bit_ceil((Derived::STATIC_COUNT + size()) * 2 + 2), Ref());
+	index_entries = 0;
 	for (Ref ref : refs())
 		index_insert(ref);
 }
@@ -160,10 +162,13 @@ Ref HashConsPool<Derived, Node, Ref>::find_hashed(uint64_t hash, Eq&& eq) const 
 
 template<typename Derived, typename Node, typename Ref>
 void HashConsPool<Derived, Node, Ref>::index_insert(Ref ref) {
+	if ((index_entries + 1) * 3 > table.size() * 2)
+		grow_index();
 	size_t slot = home_slot(Derived::hash_node((*this)[ref]));
 	while (table[slot] != Ref())
 		slot = next_slot(slot);
 	table[slot] = ref;
+	index_entries++;
 }
 
 template<typename Derived, typename Node, typename Ref>
@@ -180,12 +185,14 @@ void HashConsPool<Derived, Node, Ref>::index_erase(Ref ref) {
 		}
 	}
 	table[hole] = Ref();
+	index_entries--;
 }
 
 template<typename Derived, typename Node, typename Ref>
 void HashConsPool<Derived, Node, Ref>::grow_index() {
 	std::vector<Ref> old(table.size() * 2, Ref());
 	std::swap(old, table);
+	index_entries = 0;
 	for (Ref ref : old)
 		if (ref != Ref())
 			index_insert(ref);
@@ -203,8 +210,6 @@ Ref HashConsPool<Derived, Node, Ref>::add_inner(Node t) {
 		ref = Ref(Derived::STATIC_COUNT + backing.size());
 		backing.push_back(std::move(t));
 	}
-	if ((Derived::STATIC_COUNT + size()) * 3 > table.size() * 2)
-		grow_index();
 	index_insert(ref);
 	if (yosys_xtrace) {
 		std::cout << "#X# add_inner added ";
@@ -227,14 +232,14 @@ void HashConsPool<Derived, Node, Ref>::place_inner(Ref ref, Node t) {
 template<typename Derived, typename Node, typename Ref>
 template<typename Roots>
 size_t HashConsPool<Derived, Node, Ref>::gc(const Roots& roots) {
-	pool<Ref> live;
+	std::vector<bool> live(backing.size());
 	for (Ref ref : roots)
 		mark_live(ref, live);
 	size_t erased = 0;
 	for (size_t idx = 0; idx < backing.size(); ++idx) {
 		if (backing[idx].is_dead())
 			continue;
-		if (!live.count(Ref(Derived::STATIC_COUNT + idx))) {
+		if (!live[idx]) {
 			index_erase(Ref(Derived::STATIC_COUNT + idx));
 			free_list.push_back(idx);
 			backing[idx] = Node{};
@@ -247,10 +252,14 @@ size_t HashConsPool<Derived, Node, Ref>::gc(const Roots& roots) {
 }
 
 template<typename Derived, typename Node, typename Ref>
-void HashConsPool<Derived, Node, Ref>::mark_live(Ref ref, pool<Ref>& live) const {
+void HashConsPool<Derived, Node, Ref>::mark_live(Ref ref, std::vector<bool>& live) const {
 	ref = ref.untag();
-	if (ref == Ref() || is_static(ref) || !live.insert(ref).second)
+	if (ref == Ref() || is_static(ref))
 		return;
+	size_t slot = ref.raw() - Derived::STATIC_COUNT;
+	if (live[slot])
+		return;
+	live[slot] = true;
 	Derived::for_each_child((*this)[ref], [&](Ref child) { mark_live(child, live); });
 }
 

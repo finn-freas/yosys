@@ -412,6 +412,7 @@ struct TwinePool : HashConsPool<TwinePool, TwineNode, IdString> {
 private:
 	friend struct TwinePoolIo;
 
+	bool shares_index_space_with(const TwinePool &other) const;
 	bool owns(IdString ref) const;
 	IdString stamp(IdString ref) const;
 	void append_str(IdString ref, std::string& out) const;
@@ -425,6 +426,8 @@ private:
 	dict<const std::string *, IdString> auto_prefixes;
 	size_t serial_;
 	int autoidx_;
+
+	friend struct SrcPool;
 };
 
 struct TwinePoolIo {
