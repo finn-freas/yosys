@@ -466,9 +466,9 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 						}
 					}
 
-					if (equiv_wire && equiv_wire->has_attribute(ID::src)) {
-						for (auto src : equiv_wire->get_strpool_attribute(ID::src)) {
-							src_pool.insert(stringf("    defined in %s", src));
+					if (equiv_wire) {
+						for (IdString src : design->srcs().locations(equiv_wire->src())) {
+							src_pool.insert(stringf("    defined in %s", design->twines().str(src)));
 						}
 					}
 					auto source = sources.find(abc9_src);
@@ -478,7 +478,10 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 						}
 					}
 				}
-				cell->add_strpool_attribute(ID::src, src_pool);
+				std::vector<SrcRef> srcs{cell->src()};
+				for (auto &src : src_pool)
+					srcs.push_back(design->srcs().add_parsed(src));
+				cell->set_src(design->srcs().merge(std::span<const SrcRef>{srcs}));
 			}
 			cell->attributes.erase(ID::abc9_src);
 
