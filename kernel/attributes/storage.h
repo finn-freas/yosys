@@ -7,6 +7,9 @@ namespace RTLIL {
 
 	void attribute_not_stored_in_dictionary();
 
+	template<typename T>
+	concept RuntimeAttributeName = std::convertible_to<T, IdString> && !std::is_const_v<std::remove_reference_t<T>>;
+
 	struct ConstantPlainAttributeName
 	{
 		IdString id;
@@ -16,6 +19,10 @@ namespace RTLIL {
 			if (is_specialized_attribute(id))
 				attribute_not_stored_in_dictionary(); // Use src() and set_src(), or import_attribute and export_attribute.
 		}
+
+		template<RuntimeAttributeName Name>
+		[[deprecated("Use a constant name like ID::keep, or import_attribute, export_attribute and remove_attribute for a name held in a variable.")]]
+		ConstantPlainAttributeName(Name &&name) : id(name) { log_assert(!is_specialized_attribute(id)); }
 	};
 }
 
@@ -28,6 +35,7 @@ struct RTLIL::Attributes
 	Attributes() = default;
 	Attributes(const Attributes &) = default;
 	Attributes(Attributes &&) = default;
+	[[deprecated("Use import_attributes or transfer_attributes.")]]
 	Attributes &operator=(Dict entries) { entries_ = std::move(entries); return *this; }
 
 	RTLIL::Const &operator[](ConstantPlainAttributeName name) { return entries_[name.id]; }
@@ -40,6 +48,8 @@ struct RTLIL::Attributes
 	int erase(ConstantPlainAttributeName name) { return entries_.erase(name.id); }
 	iterator erase(iterator it) { return entries_.erase(it); }
 	std::pair<iterator, bool> emplace(ConstantPlainAttributeName name, RTLIL::Const value) { return entries_.emplace(name.id, std::move(value)); }
+	[[deprecated("Use emplace with a constant name like ID::keep, or import_attribute for a name held in a variable.")]]
+	std::pair<iterator, bool> insert(const std::pair<RTLIL::IdString, RTLIL::Const> &entry) { log_assert(!is_specialized_attribute(entry.first)); return entries_.insert(entry); }
 
 	iterator begin() { return entries_.begin(); }
 	iterator end() { return entries_.end(); }

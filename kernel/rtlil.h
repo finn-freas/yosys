@@ -25,6 +25,7 @@
 #include "kernel/twine.h"
 #include "kernel/srcpool.h"
 
+#include <concepts>
 #include <deque>
 #include <string_view>
 #include <unordered_map>
