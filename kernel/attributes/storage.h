@@ -3,6 +3,20 @@
 
 namespace RTLIL {
 	inline constexpr IdString specialized_attributes[] = {ID::src};
+	constexpr bool is_specialized_attribute(IdString id) { return std::ranges::find(specialized_attributes, id) != std::end(specialized_attributes); }
+
+	void attribute_not_stored_in_dictionary();
+
+	struct ConstantPlainAttributeName
+	{
+		IdString id;
+		consteval ConstantPlainAttributeName(const IdString &name) :
+			id(name) // Accepts only constant names like ID::keep; for a name held in a variable, use import_attribute or export_attribute.
+		{
+			if (is_specialized_attribute(id))
+				attribute_not_stored_in_dictionary(); // Use src() and set_src(), or import_attribute and export_attribute.
+		}
+	};
 }
 
 struct RTLIL::Attributes
@@ -16,17 +30,16 @@ struct RTLIL::Attributes
 	Attributes(Attributes &&) = default;
 	Attributes &operator=(Dict entries) { entries_ = std::move(entries); return *this; }
 
-	RTLIL::Const &operator[](const RTLIL::IdString &id) { return entries_[id]; }
-	RTLIL::Const &at(const RTLIL::IdString &id) { return entries_.at(id); }
-	const RTLIL::Const &at(const RTLIL::IdString &id) const { return entries_.at(id); }
-	const RTLIL::Const &at(const RTLIL::IdString &id, const RTLIL::Const &defval) const { return entries_.at(id, defval); }
-	int count(const RTLIL::IdString &id) const { return entries_.count(id); }
-	iterator find(const RTLIL::IdString &id) { return entries_.find(id); }
-	const_iterator find(const RTLIL::IdString &id) const { return entries_.find(id); }
-	int erase(const RTLIL::IdString &id) { return entries_.erase(id); }
+	RTLIL::Const &operator[](ConstantPlainAttributeName name) { return entries_[name.id]; }
+	RTLIL::Const &at(ConstantPlainAttributeName name) { return entries_.at(name.id); }
+	const RTLIL::Const &at(ConstantPlainAttributeName name) const { return entries_.at(name.id); }
+	const RTLIL::Const &at(ConstantPlainAttributeName name, const RTLIL::Const &defval) const { return entries_.at(name.id, defval); }
+	int count(ConstantPlainAttributeName name) const { return entries_.count(name.id); }
+	iterator find(ConstantPlainAttributeName name) { return entries_.find(name.id); }
+	const_iterator find(ConstantPlainAttributeName name) const { return entries_.find(name.id); }
+	int erase(ConstantPlainAttributeName name) { return entries_.erase(name.id); }
 	iterator erase(iterator it) { return entries_.erase(it); }
-	template<typename... Args> auto emplace(Args &&...args) { return entries_.emplace(std::forward<Args>(args)...); }
-	template<typename Entry> auto insert(Entry &&entry) { return entries_.insert(std::forward<Entry>(entry)); }
+	std::pair<iterator, bool> emplace(ConstantPlainAttributeName name, RTLIL::Const value) { return entries_.emplace(name.id, std::move(value)); }
 
 	iterator begin() { return entries_.begin(); }
 	iterator end() { return entries_.end(); }

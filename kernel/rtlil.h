@@ -644,26 +644,26 @@ struct RTLIL::AttrObject
 	bool has_src() const { return src_ != SrcRef::Null; }
 	void clear_attributes() { attributes.entries_.clear(); src_ = SrcRef::Null; }
 
-	bool has_attribute(RTLIL::IdString id) const;
+	bool has_attribute(ConstantPlainAttributeName name) const;
 
-	void set_bool_attribute(RTLIL::IdString id, bool value=true);
-	bool get_bool_attribute(RTLIL::IdString id) const;
+	void set_bool_attribute(ConstantPlainAttributeName name, bool value=true);
+	bool get_bool_attribute(ConstantPlainAttributeName name) const;
 
 	[[deprecated("Use Module::get_blackbox_attribute() instead.")]]
 	bool get_blackbox_attribute(bool ignore_wb=false) const {
 		return get_bool_attribute(ID::blackbox) || (!ignore_wb && get_bool_attribute(ID::whitebox));
 	}
 
-	void set_string_attribute(RTLIL::IdString id, string value);
-	string get_string_attribute(RTLIL::IdString id) const;
+	void set_string_attribute(ConstantPlainAttributeName name, string value);
+	string get_string_attribute(ConstantPlainAttributeName name) const;
 
-	pool<string> get_strpool_attribute(RTLIL::IdString id) const;
+	pool<string> get_strpool_attribute(ConstantPlainAttributeName name) const;
 
 	void set_hdlname_attribute(const vector<string> &hierarchy);
 	vector<string> get_hdlname_attribute() const;
 
-	void set_intvec_attribute(RTLIL::IdString id, const vector<int> &data);
-	vector<int> get_intvec_attribute(RTLIL::IdString id) const;
+	void set_intvec_attribute(ConstantPlainAttributeName name, const vector<int> &data);
+	vector<int> get_intvec_attribute(ConstantPlainAttributeName name) const;
 
 private:
 	SrcRef src_ = SrcRef::Null;

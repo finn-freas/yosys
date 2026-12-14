@@ -19,6 +19,7 @@
 
 #include "kernel/rtlil.h"
 #include "kernel/yosys.h"
+#include "kernel/attributes/import_export.h"
 #include "kernel/attributes/transfer.h"
 #include "kernel/macc.h"
 #include "kernel/newcelltypes.h"
@@ -638,44 +639,39 @@ RTLIL::Const RTLIL::Const::extract(int offset, int len, RTLIL::State padding) co
 }
 #undef check /* check(condition) for Const */
 
-bool RTLIL::AttrObject::has_attribute(RTLIL::IdString id) const
+bool RTLIL::AttrObject::has_attribute(ConstantPlainAttributeName name) const
 {
-	log_assert(id != ID::src && "src is not an attribute; use has_src");
-	return attributes.count(id);
+	return attributes.count(name);
 }
 
-void RTLIL::AttrObject::set_bool_attribute(RTLIL::IdString id, bool value)
+void RTLIL::AttrObject::set_bool_attribute(ConstantPlainAttributeName name, bool value)
 {
-	log_assert(id != ID::src && "src is not an attribute; use set_src");
 	if (value)
-		attributes[id] = RTLIL::Const(1);
+		attributes[name] = RTLIL::Const(1);
 	else
-		attributes.erase(id);
+		attributes.erase(name);
 }
 
-bool RTLIL::AttrObject::get_bool_attribute(RTLIL::IdString id) const
+bool RTLIL::AttrObject::get_bool_attribute(ConstantPlainAttributeName name) const
 {
-	log_assert(id != ID::src && "src is not an attribute; use has_src");
-	const auto it = attributes.find(id);
+	const auto it = attributes.find(name);
 	if (it == attributes.end())
 		return false;
 	return it->second.as_bool();
 }
 
-void RTLIL::AttrObject::set_string_attribute(RTLIL::IdString id, string value)
+void RTLIL::AttrObject::set_string_attribute(ConstantPlainAttributeName name, string value)
 {
-	log_assert(id != ID::src && "src is not an attribute; use set_src");
 	if (value.empty())
-		attributes.erase(id);
+		attributes.erase(name);
 	else
-		attributes[id] = value;
+		attributes[name] = value;
 }
 
-string RTLIL::AttrObject::get_string_attribute(RTLIL::IdString id) const
+string RTLIL::AttrObject::get_string_attribute(ConstantPlainAttributeName name) const
 {
-	log_assert(id != ID::src && "src is not an attribute; use SrcPool::str");
 	std::string value;
-	const auto it = attributes.find(id);
+	const auto it = attributes.find(name);
 	if (it != attributes.end())
 		value = it->second.decode_string();
 	return value;
@@ -821,14 +817,10 @@ size_t RTLIL::Design::gc_twines()
 
 
 
-pool<string> RTLIL::AttrObject::get_strpool_attribute(RTLIL::IdString id) const
+pool<string> RTLIL::AttrObject::get_strpool_attribute(ConstantPlainAttributeName name) const
 {
-	log_assert(id != ID::src && "src is not an attribute; use SrcPool::locations");
-	pool<string> data;
-	if (attributes.count(id) != 0)
-		for (auto s : split_tokens(get_string_attribute(id), "|"))
-			data.insert(s);
-	return data;
+	auto it = attributes.find(name);
+	return it == attributes.end() ? pool<string>() : decode_strpool(it->second);
 }
 
 void RTLIL::AttrObject::set_hdlname_attribute(const vector<string> &hierarchy)
@@ -847,33 +839,15 @@ vector<string> RTLIL::AttrObject::get_hdlname_attribute() const
 	return split_tokens(get_string_attribute(ID::hdlname), " ");
 }
 
-void RTLIL::AttrObject::set_intvec_attribute(RTLIL::IdString id, const vector<int> &data)
+void RTLIL::AttrObject::set_intvec_attribute(ConstantPlainAttributeName name, const vector<int> &data)
 {
-	std::stringstream attrval;
-	for (auto &i : data) {
-		if (attrval.tellp() > 0)
-			attrval << " ";
-		attrval << i;
-	}
-	attributes[id] = RTLIL::Const(attrval.str());
+	attributes[name] = encode_intvec(data);
 }
 
-vector<int> RTLIL::AttrObject::get_intvec_attribute(RTLIL::IdString id) const
+vector<int> RTLIL::AttrObject::get_intvec_attribute(ConstantPlainAttributeName name) const
 {
-	vector<int> data;
-	auto it = attributes.find(id);
-	if (it != attributes.end())
-		for (const auto &s : split_tokens(attributes.at(id).decode_string())) {
-			char *end = nullptr;
-			errno = 0;
-			long value = strtol(s.c_str(), &end, 10);
-			if (end != s.c_str() + s.size())
-				log_cmd_error("Literal for intvec attribute has invalid format\n");
-			if (errno == ERANGE || value < INT_MIN || value > INT_MAX)
-				log_cmd_error("Literal for intvec attribute is out of range\n");
-			data.push_back(value);
-		}
-	return data;
+	auto it = attributes.find(name);
+	return it == attributes.end() ? vector<int>() : decode_intvec(it->second);
 }
 
 bool RTLIL::Selection::boxed_module(RTLIL::IdString mod_name) const

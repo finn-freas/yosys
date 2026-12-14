@@ -74,4 +74,39 @@ dict<RTLIL::IdString, RTLIL::Const> ExportedAttributes::to_dict() const
 	return result;
 }
 
+pool<std::string> decode_strpool(const RTLIL::Const &value)
+{
+	pool<std::string> data;
+	for (auto &token : split_tokens(value.decode_string(), "|"))
+		data.insert(token);
+	return data;
+}
+
+std::vector<int> decode_intvec(const RTLIL::Const &value)
+{
+	std::vector<int> data;
+	for (const auto &s : split_tokens(value.decode_string())) {
+		char *end = nullptr;
+		errno = 0;
+		long number = strtol(s.c_str(), &end, 10);
+		if (end != s.c_str() + s.size())
+			log_cmd_error("Literal for intvec attribute has invalid format\n");
+		if (errno == ERANGE || number < INT_MIN || number > INT_MAX)
+			log_cmd_error("Literal for intvec attribute is out of range\n");
+		data.push_back(number);
+	}
+	return data;
+}
+
+RTLIL::Const encode_intvec(const std::vector<int> &data)
+{
+	std::string text;
+	for (int number : data) {
+		if (!text.empty())
+			text += " ";
+		text += std::to_string(number);
+	}
+	return RTLIL::Const(text);
+}
+
 YOSYS_NAMESPACE_END

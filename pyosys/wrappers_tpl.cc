@@ -409,11 +409,47 @@ namespace pyosys {
 			cls.def_property_readonly(name, getter);
 	}
 
+	template<typename Owner>
+	static RTLIL::Const get_attribute(Owner &self, const NameArg &name)
+	{
+		return export_attribute(&self, resolve_name(self, name, false)).value_or(RTLIL::Const());
+	}
+
+	template<typename Owner>
+	static void set_attribute(Owner &self, const NameArg &name, const RTLIL::Const &value)
+	{
+		import_attribute(&self, resolve_name(self, name, true), value);
+	}
+
+	template<typename Owner>
+	static void unset_attribute(Owner &self, const NameArg &name)
+	{
+		remove_attribute(&self, resolve_name(self, name, false));
+	}
+
 	template<typename Owner, typename PyClass>
 	static void def_attributes(PyClass &&cls)
 	{
 		cls.def_property("attributes", [](Owner &self) { return AttributesView{&self}; }, [](Owner &self, py::object source) { view_assign(AttributesView{&self}, source); })
-			.def("srcs", &Owner::srcs, py::return_value_policy::reference_internal);
+			.def("srcs", &Owner::srcs, py::return_value_policy::reference_internal)
+			.def("has_attribute", [](Owner &self, const NameArg &name) { return export_attribute(&self, resolve_name(self, name, false)).has_value(); }, py::arg("name"))
+			.def("get_bool_attribute", [](Owner &self, const NameArg &name) { return get_attribute(self, name).as_bool(); }, py::arg("name"))
+			.def("get_string_attribute", [](Owner &self, const NameArg &name) { return get_attribute(self, name).decode_string(); }, py::arg("name"))
+			.def("get_strpool_attribute", [](Owner &self, const NameArg &name) { return decode_strpool(get_attribute(self, name)); }, py::arg("name"))
+			.def("get_intvec_attribute", [](Owner &self, const NameArg &name) { return decode_intvec(get_attribute(self, name)); }, py::arg("name"))
+			.def("set_intvec_attribute", [](Owner &self, const NameArg &name, const std::vector<int> &data) { set_attribute(self, name, encode_intvec(data)); }, py::arg("name"), py::arg("data"))
+			.def("set_bool_attribute", [](Owner &self, const NameArg &name, bool value) {
+				if (value)
+					set_attribute(self, name, RTLIL::Const(1));
+				else
+					unset_attribute(self, name);
+			}, py::arg("name"), py::arg("value") = true)
+			.def("set_string_attribute", [](Owner &self, const NameArg &name, const std::string &value) {
+				if (value.empty())
+					unset_attribute(self, name);
+				else
+					set_attribute(self, name, RTLIL::Const(value));
+			}, py::arg("name"), py::arg("value"));
 	}
 
 	// Trampolines for Classes with Python-Overridable Virtual Methods

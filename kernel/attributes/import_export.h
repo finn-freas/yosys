@@ -34,6 +34,10 @@ private:
 	std::vector<Entry> entries;
 };
 
+pool<std::string> decode_strpool(const RTLIL::Const &value);
+std::vector<int> decode_intvec(const RTLIL::Const &value);
+RTLIL::Const encode_intvec(const std::vector<int> &data);
+
 YOSYS_NAMESPACE_END
 
 #endif

@@ -150,14 +150,9 @@ name_lookup_methods = frozenset(
 		"driverPort",
 		"getParam",
 		"getPort",
-		"get_bool_attribute",
-		"get_intvec_attribute",
-		"get_string_attribute",
-		"get_strpool_attribute",
 		"has",
 		"hasParam",
 		"hasPort",
-		"has_attribute",
 		"input",
 		"module",
 		"output",
@@ -610,6 +605,12 @@ class PyosysWrapperGenerator:
 				return
 
 		self.register_containers(function)
+
+		if any(
+			self.type_basename(p.type) == "ConstantPlainAttributeName"
+			for p in function.parameters
+		):
+			return
 
 		definition_fn = "def"
 		if function.static:
