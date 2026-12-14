@@ -18,6 +18,7 @@
  */
 
 #include "kernel/yosys.h"
+#include "kernel/attributes/transfer.h"
 #include "kernel/sigtools.h"
 #include "kernel/utils.h"
 
@@ -101,8 +102,7 @@ class TribufCells {
 					tribuf->setParam(ID::WIDTH, GetSize(y));
 			} else {
 				tribuf = module->addTribuf(NEW_ID, a, en, y);
-				tribuf->attributes = cell->attributes;
-				module->design->transfer_metadata(tribuf, cell);
+				transfer_attributes(tribuf, cell);
 			}
 			cells[sigmap(y)].push_back(tribuf);
 		}
@@ -152,8 +152,7 @@ class TribufCells {
 			slice_a.append(a[y_index.at(bit)]);
 
 		Cell *sliced = module->addTribuf(NEW_ID, slice_a, cell->getPort(ID::EN), slice);
-		sliced->attributes = cell->attributes;
-		module->design->transfer_metadata(sliced, cell);
+		transfer_attributes(sliced, cell);
 		return sliced;
 	}
 
@@ -277,7 +276,7 @@ struct TribufWorker {
 			std::string name = stringf("$tribuf_conflict$%s", cell);
 			auto assert_cell = module->addAssert(name, module->Not(NEW_ID, conflict), SigSpec(true));
 
-			module->design->absorb_metadata(assert_cell, cell);
+			absorb_specialized(assert_cell, cell);
 			assert_cell->set_bool_attribute(ID::keep);
 
 			module->design->scratchpad_set_bool("tribuf.added_something", true);
