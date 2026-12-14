@@ -24,6 +24,7 @@
 // duplicates for LSPs
 #include "kernel/register.h"
 #include "kernel/yosys_common.h"
+#include "kernel/attributes/import_export.h"
 
 #include "pyosys/hashlib.h"
 
@@ -280,83 +281,117 @@ namespace pyosys {
 		return out;
 	}
 
-	template<typename Value>
+	template<typename View>
+	static RTLIL::IdString view_name(const View &view, const NameArg &name, bool create)
+	{
+		return resolve_name(twine_pool(view.design()), name, create);
+	}
+
+	template<typename View>
+	static py::object view_get(const View &view, const NameArg &name, py::object fallback)
+	{
+		auto &&entries = view.entries();
+		auto it = entries.find(view_name(view, name, false));
+		return it == entries.end() ? fallback : py::cast(it->second, View::policy);
+	}
+
+	template<typename View>
+	static py::object view_at(const View &view, const NameArg &name)
+	{
+		py::object value = view_get(view, name, py::object());
+		if (!value)
+			throw py::key_error(name.is_text ? name.text : name_repr(name.name));
+		return value;
+	}
+
+	template<typename View>
+	static py::list view_keys(const View &view)
+	{
+		py::list out;
+		for (auto &[id, value] : view.entries())
+			out.append(PyName(view.design(), id));
+		return out;
+	}
+
+	template<typename View>
+	static py::list view_values(const View &view)
+	{
+		py::list out;
+		for (auto &[id, value] : view.entries())
+			out.append(py::cast(value, View::policy));
+		return out;
+	}
+
+	template<typename View>
+	static py::list view_items(const View &view)
+	{
+		py::list out;
+		for (auto &[id, value] : view.entries())
+			out.append(py::make_tuple(PyName(view.design(), id), py::cast(value, View::policy)));
+		return out;
+	}
+
+	template<typename View>
+	static void view_assign(View view, py::handle source)
+	{
+		dict<RTLIL::IdString, typename View::Value> fresh;
+		py::object pairs = py::hasattr(source, "items") ? source.attr("items")() : py::reinterpret_borrow<py::object>(source);
+		for (py::handle pair : pairs) {
+			py::tuple kv = py::reinterpret_borrow<py::tuple>(pair);
+			fresh[view_name(view, kv[0].cast<NameArg>(), true)] = kv[1].cast<typename View::Value>();
+		}
+		view.replace(std::move(fresh));
+	}
+
+	template<typename View>
+	static void bind_view(py::module &m, const char *name, bool writable)
+	{
+		auto cls = py::class_<View>(m, name)
+			.def("__getitem__", &view_at<View>)
+			.def("get", &view_get<View>, py::arg("name"), py::arg("default") = py::none())
+			.def("__contains__", [](const View &v, const NameArg &key) { return v.entries().count(view_name(v, key, false)) != 0; })
+			.def("__contains__", [](const View &, py::object) { return false; })
+			.def("__len__", [](const View &v) { return v.entries().size(); })
+			.def("__iter__", [](const View &v) { return py::iter(view_keys(v)); })
+			.def("keys", &view_keys<View>)
+			.def("values", &view_values<View>)
+			.def("items", &view_items<View>)
+			.def("__repr__", [](const View &v) { return "<" + std::string(py::str(py::dict(view_items(v)))) + ">"; });
+		if (writable)
+			cls.def("__setitem__", [](View &v, const NameArg &key, const typename View::Value &value) { v.set(view_name(v, key, true), value); })
+				.def("__delitem__", [](View &v, const NameArg &key) { view_at(v, key); v.erase(view_name(v, key, false)); });
+	}
+
+	template<typename T>
 	struct NameMapView {
+		using Value = T;
 		using Map = dict<RTLIL::IdString, Value>;
-		RTLIL::Design *design;
+		RTLIL::Design *owner;
 		Map *map;
 
 		static constexpr py::return_value_policy policy =
 			std::is_pointer_v<Value> ? py::return_value_policy::reference : py::return_value_policy::copy;
 
-		typename Map::iterator find(const NameArg &name) const { return map->find(resolve_name(twine_pool(design), name, false)); }
-
-		typename Map::iterator at(const NameArg &name) const
-		{
-			auto it = find(name);
-			if (it == map->end())
-				throw py::key_error(name.is_text ? name.text : name_repr(name.name));
-			return it;
-		}
-
-		py::list keys() const
-		{
-			py::list out;
-			for (auto &entry : *map)
-				out.append(py::cast(PyName(design, entry.first)));
-			return out;
-		}
-
-		py::list values() const
-		{
-			py::list out;
-			for (auto &entry : *map)
-				out.append(py::cast(entry.second, policy));
-			return out;
-		}
-
-		py::list items() const
-		{
-			py::list out;
-			for (auto &entry : *map)
-				out.append(py::make_tuple(PyName(design, entry.first), py::cast(entry.second, policy)));
-			return out;
-		}
-
-		void assign(py::handle source)
-		{
-			Map fresh;
-			py::object pairs = py::hasattr(source, "items") ? source.attr("items")() : py::reinterpret_borrow<py::object>(source);
-			for (py::handle pair : pairs) {
-				py::tuple kv = py::reinterpret_borrow<py::tuple>(pair);
-				fresh[resolve_name(twine_pool(design), kv[0].cast<NameArg>(), true)] = kv[1].cast<Value>();
-			}
-			*map = std::move(fresh);
-		}
+		RTLIL::Design *design() const { return owner; }
+		const Map &entries() const { return *map; }
+		void set(RTLIL::IdString id, const Value &value) { (*map)[id] = value; }
+		void erase(RTLIL::IdString id) { map->erase(id); }
+		void replace(Map fresh) { *map = std::move(fresh); }
 	};
 
-	template<typename Value>
-	static void bind_name_map_view(py::module &m, const char *name, bool writable)
-	{
-		using View = NameMapView<Value>;
-		auto cls = py::class_<View>(m, name)
-			.def("__getitem__", [](const View &v, const NameArg &key) { return py::cast(v.at(key)->second, View::policy); })
-			.def("get", [](const View &v, const NameArg &key, py::object fallback) {
-				auto it = v.find(key);
-				return it == v.map->end() ? fallback : py::cast(it->second, View::policy);
-			}, py::arg("name"), py::arg("default") = py::none())
-			.def("__contains__", [](const View &v, const NameArg &key) { return v.find(key) != v.map->end(); })
-			.def("__contains__", [](const View &, py::object) { return false; })
-			.def("__len__", [](const View &v) { return v.map->size(); })
-			.def("__iter__", [](const View &v) { return py::iter(v.keys()); })
-			.def("keys", &View::keys)
-			.def("values", &View::values)
-			.def("items", &View::items)
-			.def("__repr__", [](const View &v) { return "<" + std::string(py::str(py::dict(v.items()))) + ">"; });
-		if (writable)
-			cls.def("__setitem__", [](View &v, const NameArg &key, const Value &value) { (*v.map)[resolve_name(twine_pool(v.design), key, true)] = value; })
-				.def("__delitem__", [](View &v, const NameArg &key) { v.map->erase(v.at(key)); });
-	}
+	struct AttributesView {
+		using Value = RTLIL::Const;
+		using Map = dict<RTLIL::IdString, Value>;
+		AttrTarget target;
+
+		static constexpr py::return_value_policy policy = py::return_value_policy::copy;
+
+		RTLIL::Design *design() const { return target.owner->design; }
+		Map entries() const { return ExportedAttributes({target.owner, target.object}).to_dict(); }
+		void set(RTLIL::IdString id, const Value &value) { import_attribute(target, id, value); }
+		void erase(RTLIL::IdString id) { remove_attribute(target, id); }
+		void replace(Map fresh) { import_attributes(target, std::move(fresh)); }
+	};
 
 	template<typename Owner, typename Value>
 	static NameMapView<Value> name_view(Owner &owner, dict<RTLIL::IdString, Value> &map)
@@ -369,9 +404,16 @@ namespace pyosys {
 	{
 		auto getter = [member](Owner &self) { return name_view(self, self.*member); };
 		if (writable)
-			cls.def_property(name, getter, [member](Owner &self, py::object source) { name_view(self, self.*member).assign(source); });
+			cls.def_property(name, getter, [member](Owner &self, py::object source) { view_assign(name_view(self, self.*member), source); });
 		else
 			cls.def_property_readonly(name, getter);
+	}
+
+	template<typename Owner, typename PyClass>
+	static void def_attributes(PyClass &&cls)
+	{
+		cls.def_property("attributes", [](Owner &self) { return AttributesView{&self}; }, [](Owner &self, py::object source) { view_assign(AttributesView{&self}, source); })
+			.def("srcs", &Owner::srcs, py::return_value_policy::reference_internal);
 	}
 
 	// Trampolines for Classes with Python-Overridable Virtual Methods
@@ -603,13 +645,14 @@ namespace pyosys {
 
 		// <!-- generated pymod-level code -->
 
-		bind_name_map_view<RTLIL::Const>(m, "NameConstView", true);
-		bind_name_map_view<RTLIL::SigSpec>(m, "NameSigSpecView", false);
-		bind_name_map_view<RTLIL::Module *>(m, "NameModuleView", false);
-		bind_name_map_view<RTLIL::Wire *>(m, "NameWireView", false);
-		bind_name_map_view<RTLIL::Cell *>(m, "NameCellView", false);
-		bind_name_map_view<RTLIL::Memory *>(m, "NameMemoryView", false);
-		bind_name_map_view<RTLIL::Process *>(m, "NameProcessView", false);
+		bind_view<NameMapView<RTLIL::Const>>(m, "NameConstView", true);
+		bind_view<AttributesView>(m, "AttributesView", true);
+		bind_view<NameMapView<RTLIL::SigSpec>>(m, "NameSigSpecView", false);
+		bind_view<NameMapView<RTLIL::Module *>>(m, "NameModuleView", false);
+		bind_view<NameMapView<RTLIL::Wire *>>(m, "NameWireView", false);
+		bind_view<NameMapView<RTLIL::Cell *>>(m, "NameCellView", false);
+		bind_view<NameMapView<RTLIL::Memory *>>(m, "NameMemoryView", false);
+		bind_view<NameMapView<RTLIL::Process *>>(m, "NameProcessView", false);
 
 		auto design_cls = py::reinterpret_borrow<py::class_<RTLIL::Design, std::shared_ptr<RTLIL::Design>>>(m.attr("Design"));
 		def_name_dict<RTLIL::Design>(design_cls, "modules_", &RTLIL::Design::modules_, false);
@@ -620,7 +663,7 @@ namespace pyosys {
 			.def("srcs", py::overload_cast<>(&RTLIL::Design::srcs), py::return_value_policy::reference_internal);
 
 		auto module_cls = py::reinterpret_borrow<py::class_<RTLIL::Module>>(m.attr("Module"));
-		def_name_dict<RTLIL::Module>(module_cls, "attributes", &RTLIL::Module::attributes, true);
+		def_attributes<RTLIL::Module>(module_cls);
 		def_name_dict<RTLIL::Module>(module_cls, "wires_", &RTLIL::Module::wires_, false);
 		def_name_dict<RTLIL::Module>(module_cls, "cells_", &RTLIL::Module::cells_, false);
 		def_name_dict<RTLIL::Module>(module_cls, "memories", &RTLIL::Module::memories, false);
@@ -631,22 +674,21 @@ namespace pyosys {
 			.def_readonly("obj", &SelectedMember::obj)
 			.def_readonly("name", &SelectedMember::name);
 		module_cls.def("selected_members", &module_selected_members);
-		module_cls.def("srcs", &RTLIL::Module::srcs, py::return_value_policy::reference_internal);
 
 		auto cell_cls = py::reinterpret_borrow<py::class_<RTLIL::Cell>>(m.attr("Cell"));
-		def_name_dict<RTLIL::Cell>(cell_cls, "attributes", &RTLIL::Cell::attributes, true);
+		def_attributes<RTLIL::Cell>(cell_cls);
 		def_name_dict<RTLIL::Cell>(cell_cls, "parameters", &RTLIL::Cell::parameters, true);
 		def_name_dict<RTLIL::Cell>(cell_cls, "connections_", &RTLIL::Cell::connections_, false);
-		cell_cls.def("srcs", &RTLIL::Cell::srcs, py::return_value_policy::reference_internal);
 
 		auto wire_cls = py::reinterpret_borrow<py::class_<RTLIL::Wire>>(m.attr("Wire"));
-		def_name_dict<RTLIL::Wire>(wire_cls, "attributes", &RTLIL::Wire::attributes, true);
-		wire_cls.def("srcs", &RTLIL::Wire::srcs, py::return_value_policy::reference_internal);
+		def_attributes<RTLIL::Wire>(wire_cls);
 		auto memory_cls = py::reinterpret_borrow<py::class_<RTLIL::Memory>>(m.attr("Memory"));
-		def_name_dict<RTLIL::Memory>(memory_cls, "attributes", &RTLIL::Memory::attributes, true);
-		memory_cls.def("srcs", &RTLIL::Memory::srcs, py::return_value_policy::reference_internal);
+		def_attributes<RTLIL::Memory>(memory_cls);
 		auto process_cls = py::reinterpret_borrow<py::class_<RTLIL::Process>>(m.attr("Process"));
-		def_name_dict<RTLIL::Process>(process_cls, "attributes", &RTLIL::Process::attributes, true);
-		process_cls.def("srcs", &RTLIL::Process::srcs, py::return_value_policy::reference_internal);
+		def_attributes<RTLIL::Process>(process_cls);
+		auto case_rule_cls = py::reinterpret_borrow<py::class_<RTLIL::CaseRule>>(m.attr("CaseRule"));
+		def_attributes<RTLIL::CaseRule>(case_rule_cls);
+		auto switch_rule_cls = py::reinterpret_borrow<py::class_<RTLIL::SwitchRule>>(m.attr("SwitchRule"));
+		def_attributes<RTLIL::SwitchRule>(switch_rule_cls);
 	};
 };

@@ -21,6 +21,7 @@
  *
  */
 
+#include "kernel/attributes/import_export.h"
 #include "kernel/register.h"
 #include "kernel/log.h"
 #include "kernel/rtlil.h"
@@ -505,7 +506,7 @@ struct RTLILFrontendWorker {
 			error("Unexpected token in module body: %s", error_token());
 		}
 
-		if (attrbuf.size() != 0)
+		if (has_pending_attributes())
 			error("dangling attribute");
 		current_module->fixup_ports();
 		if (delete_current_module)
@@ -519,19 +520,23 @@ struct RTLILFrontendWorker {
 	{
 		IdString id = parse_twine();
 		RTLIL::Const c = parse_const();
-		if (id == ID::src) {
-			if (!(c.flags & RTLIL::CONST_FLAG_STRING))
-				error("Attribute `src' must be a string");
-			pending_src = parse_src(c.decode_string());
-		} else
+		if (is_src_ref(id, c))
+			pending_src = parse_src_ref(c.decode_string());
+		else
 			attrbuf.insert({std::move(id), std::move(c)});
 		expect_eol();
 	}
 
-	SrcRef parse_src(const std::string &text)
+	static bool is_src_ref(RTLIL::IdString id, const RTLIL::Const &c)
 	{
-		if (text.empty() || (text[0] != '@' && text[0] != '$'))
-			return design->srcs().add_parsed(text);
+		if (id != ID::src || !(c.flags & RTLIL::CONST_FLAG_STRING))
+			return false;
+		std::string text = c.decode_string();
+		return !text.empty() && (text[0] == '@' || text[0] == '$');
+	}
+
+	SrcRef parse_src_ref(const std::string &text)
+	{
 		size_t file_id = 0;
 		auto [ptr, ec] = std::from_chars(text.data() + 1, text.data() + text.size(), file_id);
 		if (ec != std::errc() || ptr != text.data() + text.size())
@@ -542,11 +547,18 @@ struct RTLILFrontendWorker {
 		return design->srcs().add(member);
 	}
 
+	bool has_pending_attributes() const
+	{
+		return attrbuf.size() != 0 || pending_src != SrcRef::Null;
+	}
+
 	void apply_attrs(RTLIL::AttrObject *obj)
 	{
-		obj->set_src(pending_src);
+		import_attributes({current_module, obj}, std::move(attrbuf));
+		if (!obj->has_src())
+			obj->set_src(pending_src);
 		pending_src = SrcRef::Null;
-		obj->attributes = std::move(attrbuf);
+		attrbuf.clear();
 	}
 
 	// Heuristic
@@ -1000,7 +1012,7 @@ struct RTLILFrontendWorker {
 
 	void parse_connect()
 	{
-		if (attrbuf.size() != 0)
+		if (has_pending_attributes())
 			error("dangling attribute");
 		RTLIL::SigSpec s1 = parse_sigspec();
 		RTLIL::SigSpec s2 = parse_sigspec();
@@ -1022,7 +1034,7 @@ struct RTLILFrontendWorker {
 			else if (try_parse_keyword("switch"))
 				parse_switch();
 			else if (try_parse_keyword("assign")) {
-				if (attrbuf.size() != 0)
+				if (has_pending_attributes())
 					error("dangling attribute");
 				// See https://github.com/YosysHQ/yosys/pull/4765 for discussion on this
 				// warning
@@ -1153,7 +1165,7 @@ struct RTLILFrontendWorker {
 			}
 			// The old parser allowed dangling attributes before a "sync" to carry through
 			// the "sync", so we will too, for now.
-			if (attributes_in_update_list && attrbuf.size() > 0)
+			if (attributes_in_update_list && has_pending_attributes())
 				error("dangling attribute");
 		}
 
@@ -1189,7 +1201,7 @@ struct RTLILFrontendWorker {
 			}
 			error("Unexpected token: %s", error_token());
 		}
-		if (attrbuf.size() != 0)
+		if (has_pending_attributes())
 			error("dangling attribute");
 
 		twine_parser_holds.clear();

@@ -28,6 +28,7 @@
  */
 
 #include "kernel/yosys.h"
+#include "kernel/attributes/import_export.h"
 #include "libs/sha1/sha1.h"
 #include "ast.h"
 
@@ -1378,11 +1379,9 @@ static RTLIL::Module *process_module(RTLIL::Design *design, AstNode *ast, bool d
 
 		for (auto &attr : ast->attributes) {
 			log_assert((bool)attr.second.get());
-			if (RTLIL::Design::is_metadata(attr.first))
-				continue;
 			if (attr.second->type != AST_CONSTANT)
 				ast->input_error("Attribute `%s' with non-constant value!\n", attr_name_str(attr.first));
-			module->attributes[attr.first] = attr.second->asAttrConst();
+			import_attribute(module, attr.first, attr.second->asAttrConst());
 		}
 		for (size_t i = 0; i < ast->children.size(); i++) {
 			const auto& node = ast->children[i];
@@ -1408,11 +1407,9 @@ static RTLIL::Module *process_module(RTLIL::Design *design, AstNode *ast, bool d
 	}
 	else {
 		for (auto &attr : ast->attributes) {
-			if (RTLIL::Design::is_metadata(attr.first))
-				continue;
 			if (attr.second->type != AST_CONSTANT)
 				continue;
-			module->attributes[attr.first] = attr.second->asAttrConst();
+			import_attribute(module, attr.first, attr.second->asAttrConst());
 		}
 		for (const auto& node : ast->children)
 			if (node->type == AST_PARAMETER)

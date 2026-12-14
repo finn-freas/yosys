@@ -198,8 +198,8 @@ pyosys_headers = [
 				string_expr="s.as_string()",
 				denylist=frozenset({"bits", "bitvectorize"}),
 			),
-			PyosysClass("AttrObject", denylist=frozenset({"get_blackbox_attribute"})),
-			PyosysClass("ModuleChild", flatten_only=True),
+			PyosysClass("AttrObject", denylist=frozenset({"get_blackbox_attribute", "attributes"})),
+			PyosysClass("ModuleChild", flatten_only=True, denylist=frozenset({"srcs"})),
 			PyosysClass("Selection"),
 			# PyosysClass("Monitor"), # Virtual methods, manually bridged
 			PyosysClass("CaseRule"),
@@ -211,7 +211,6 @@ pyosys_headers = [
 				name_pool=True,
 				string_expr="s.name.str()",
 				hash_expr="s.name",
-				denylist=frozenset({"srcs"}),
 			),
 			PyosysClass("SigChunk"),
 			PyosysClass("SigBit", hash_expr="s"),
@@ -222,7 +221,6 @@ pyosys_headers = [
 				name_pool=True,
 				string_expr="s.name.str()",
 				hash_expr="s",
-				denylist=frozenset({"srcs"}),
 			),
 			PyosysClass(
 				"Wire",
@@ -230,7 +228,6 @@ pyosys_headers = [
 				name_pool=True,
 				string_expr="s.name.str()",
 				hash_expr="s",
-				denylist=frozenset({"srcs"}),
 			),
 			PyosysClass(
 				"Memory",
@@ -238,7 +235,6 @@ pyosys_headers = [
 				name_pool=True,
 				string_expr="s.name.str()",
 				hash_expr="s",
-				denylist=frozenset({"srcs"}),
 			),
 			PyosysClass(
 				"Module",
