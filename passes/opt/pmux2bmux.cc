@@ -1,4 +1,5 @@
 #include "kernel/yosys.h"
+#include "kernel/attributes/transfer.h"
 #include "kernel/sigtools.h"
 #include "kernel/utils.h"
 
@@ -109,7 +110,7 @@ struct Pmux2BmuxPass : public Pass {
 				log_debug("replacing $pmux cell %s driven by $shl cell %s with $bmux\n", pmux->name, shl->name);
 				SigSpec y = pmux->getPort(ID::Y);
 				Cell *new_cell = module->addBmux(NEW_ID, new_data, shl->getPort(ID::B), y);
-				new_cell->attributes = pmux->attributes;
+				transfer_attributes(new_cell, pmux);
 				pmux->unsetPort(ID::Y);
 				cells_to_remove.insert(pmux);
 			}

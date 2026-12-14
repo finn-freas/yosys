@@ -21,7 +21,7 @@ void transfer_specialized(AttrTarget target, AttrSource source)
 
 void transfer_attributes(AttrTarget target, AttrSource source)
 {
-	RTLIL::copy_attr_dict(target.object->attributes, source.object->attributes, source.owner->design, target.owner->design);
+	RTLIL::copy_attr_dict(RTLIL::PlainAttributeAccess::of(target.object->attributes), RTLIL::PlainAttributeAccess::of(source.object->attributes), source.owner->design, target.owner->design);
 	transfer_specialized(target, source);
 }
 
@@ -36,7 +36,7 @@ void absorb_attributes(AttrTarget target, AttrSource source)
 {
 	for (auto &[id, value] : source.object->attributes) {
 		RTLIL::IdString target_id = same_pools(target, source) ? id : target.owner->twines().copy_from(source.owner->twines(), id);
-		target.object->attributes.emplace(target_id, value);
+		RTLIL::PlainAttributeAccess::of(target.object->attributes).emplace(target_id, value);
 	}
 	absorb_specialized(target, source);
 }

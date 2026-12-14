@@ -2436,9 +2436,9 @@ void RTLIL::Module::sort()
 	for (auto &it : cells_)
 		it.second->sort();
 	for (auto &it : wires_)
-		it.second->attributes.sort(sort_by_id_str(design->twines()));
+		RTLIL::PlainAttributeAccess::of(it.second->attributes).sort(sort_by_id_str(design->twines()));
 	for (auto &it : memories)
-		it.second->attributes.sort(sort_by_id_str(design->twines()));
+		RTLIL::PlainAttributeAccess::of(it.second->attributes).sort(sort_by_id_str(design->twines()));
 }
 
 #ifndef NDEBUG
@@ -2461,7 +2461,7 @@ void check_module(RTLIL::Module *module, ParallelDispatchThreadPool &thread_pool
 		log_assert(it.first != IdString::Null);
 		log_assert(it.second->width >= 0);
 		log_assert(it.second->size >= 0);
-		check_id_keys(it.second->attributes);
+		check_id_keys(RTLIL::PlainAttributeAccess::of(it.second->attributes));
 		memory_strings.insert(it.second->name.str());
 	}
 
@@ -2478,7 +2478,7 @@ void check_module(RTLIL::Module *module, ParallelDispatchThreadPool &thread_pool
 				log_assert(it2.first != IdString::Null);
 				it2.second.check(const_module);
 			}
-			check_id_keys(it.second->attributes);
+			check_id_keys(RTLIL::PlainAttributeAccess::of(it.second->attributes));
 			check_id_keys(it.second->parameters);
 			InternalCellChecker checker(const_module, it.second);
 			checker.check();
@@ -2512,7 +2512,7 @@ void check_module(RTLIL::Module *module, ParallelDispatchThreadPool &thread_pool
 			log_assert(it.first != IdString::Null);
 			log_assert(it.second->width >= 0);
 			log_assert(it.second->port_id >= 0);
-			check_id_keys(it.second->attributes);
+			check_id_keys(RTLIL::PlainAttributeAccess::of(it.second->attributes));
 			if (it.second->port_id) {
 				log_assert(GetSize(const_module->ports) >= it.second->port_id);
 				log_assert(const_module->ports.at(it.second->port_id-1) == it.second->name);
@@ -2570,7 +2570,7 @@ void check_module(RTLIL::Module *module, ParallelDispatchThreadPool &thread_pool
 		it.second.check(module);
 	}
 
-	check_id_keys(module->attributes);
+	check_id_keys(RTLIL::PlainAttributeAccess::of(module->attributes));
 #endif
 }
 
@@ -3173,8 +3173,8 @@ RTLIL::Process *RTLIL::Module::addProcess(RTLIL::IdString name, const RTLIL::Pro
 	if (src_design && src_design != design) {
 		walk_process_attr_objects(proc, [&](RTLIL::AttrObject *obj) {
 			dict<IdString, RTLIL::Const> attributes;
-			RTLIL::copy_attr_dict(attributes, obj->attributes, src_design, design);
-			obj->attributes = std::move(attributes);
+			RTLIL::copy_attr_dict(attributes, RTLIL::PlainAttributeAccess::of(obj->attributes), src_design, design);
+			RTLIL::PlainAttributeAccess::of(obj->attributes) = std::move(attributes);
 			transfer_specialized({this, obj}, {other->module, obj});
 		});
 		proc->walk_srcs([&](SrcRef &src) {
@@ -4342,7 +4342,7 @@ void RTLIL::Cell::sort()
 {
 	connections_.sort(sort_by_id_str(module->twines()));
 	parameters.sort(sort_by_id_str(module->twines()));
-	attributes.sort(sort_by_id_str(module->twines()));
+	RTLIL::PlainAttributeAccess::of(attributes).sort(sort_by_id_str(module->twines()));
 }
 
 void RTLIL::Cell::check()
@@ -5839,8 +5839,7 @@ RTLIL::CaseRule *RTLIL::CaseRule::clone(RTLIL::Module *module) const
 	RTLIL::CaseRule *new_caserule = new RTLIL::CaseRule(module);
 	new_caserule->compare = compare;
 	new_caserule->actions = actions;
-	new_caserule->attributes = attributes;
-	new_caserule->set_src(src());
+	static_cast<RTLIL::AttrObject &>(*new_caserule) = *this;
 	new_caserule->compare_src = compare_src;
 	for (auto &it : switches)
 		new_caserule->switches.push_back(it->clone(module));
@@ -5862,8 +5861,7 @@ RTLIL::SwitchRule *RTLIL::SwitchRule::clone(RTLIL::Module *module) const
 {
 	RTLIL::SwitchRule *new_switchrule = new RTLIL::SwitchRule(module);
 	new_switchrule->signal = signal;
-	new_switchrule->attributes = attributes;
-	new_switchrule->set_src(src());
+	static_cast<RTLIL::AttrObject &>(*new_switchrule) = *this;
 	new_switchrule->signal_src = signal_src;
 	for (auto &it : cases)
 		new_switchrule->cases.push_back(it->clone(module));
@@ -5891,8 +5889,7 @@ RTLIL::Process *RTLIL::Process::clone(RTLIL::Module *module) const
 {
 	RTLIL::Process *new_proc = new RTLIL::Process(module);
 
-	new_proc->attributes = attributes;
-	new_proc->set_src(src());
+	static_cast<RTLIL::AttrObject &>(*new_proc) = *this;
 
 	RTLIL::CaseRule *rc_ptr = root_case.clone(module);
 	new_proc->root_case = *rc_ptr;

@@ -102,6 +102,8 @@ namespace RTLIL
 	constexpr int WIDTH_LIMIT = 1 << 30;
 
 	struct Const;
+	struct Attributes;
+	struct PlainAttributeAccess;
 	struct AttrObject;
 	namespace detail { struct ModuleChild; }
 	struct SelectedMember;
@@ -635,12 +637,12 @@ public:
 
 struct RTLIL::AttrObject
 {
-	dict<RTLIL::IdString, RTLIL::Const> attributes;
+	RTLIL::Attributes attributes;
 
 	SrcRef src() const { return src_; }
 	void set_src(SrcRef ref) { src_ = ref; }
 	bool has_src() const { return src_ != SrcRef::Null; }
-	void clear_attributes() { attributes.clear(); src_ = SrcRef::Null; }
+	void clear_attributes() { attributes.entries_.clear(); src_ = SrcRef::Null; }
 
 	bool has_attribute(RTLIL::IdString id) const;
 

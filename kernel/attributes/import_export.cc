@@ -15,12 +15,12 @@ void import_attribute(AttrTarget target, RTLIL::IdString id, const RTLIL::Const 
 	if (id == ID::src)
 		import_src(target, value);
 	else
-		target.object->attributes[id] = value;
+		RTLIL::PlainAttributeAccess::of(target.object->attributes)[id] = value;
 }
 
 void import_attributes(AttrTarget target, dict<RTLIL::IdString, RTLIL::Const> attributes)
 {
-	auto &plain = target.object->attributes;
+	auto &plain = RTLIL::PlainAttributeAccess::of(target.object->attributes);
 	target.object->set_src(SrcRef::Null);
 	if (!attributes.count(ID::src)) {
 		plain = std::move(attributes);
@@ -37,7 +37,7 @@ void remove_attribute(AttrTarget target, RTLIL::IdString id)
 	if (id == ID::src)
 		target.object->set_src(SrcRef::Null);
 	else
-		target.object->attributes.erase(id);
+		RTLIL::PlainAttributeAccess::of(target.object->attributes).erase(id);
 }
 
 std::optional<RTLIL::Const> export_attribute(AttrSource source, RTLIL::IdString id)
@@ -47,7 +47,7 @@ std::optional<RTLIL::Const> export_attribute(AttrSource source, RTLIL::IdString 
 			return std::nullopt;
 		return RTLIL::Const(source.owner->srcs().str(source.object->src()));
 	}
-	const auto &plain = source.object->attributes;
+	const auto &plain = RTLIL::PlainAttributeAccess::of(source.object->attributes);
 	auto it = plain.find(id);
 	if (it == plain.end())
 		return std::nullopt;
