@@ -1215,7 +1215,7 @@ SrcRef AST::src_ref(const AstNode *ast)
 
 void AST::set_src(RTLIL::AttrObject *obj, const AstNode *ast)
 {
-	obj->set_src(src_ref(ast));
+	obj->attributes.set_src(src_ref(ast));
 }
 
 static bool param_has_no_default(const AstNode* param) {

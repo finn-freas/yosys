@@ -5,8 +5,8 @@ m = d.addModule("\\top")
 w = m.addWire("\\data", 4)
 
 w.attributes["\\src"] = ys.Const("top.v:1.1-1.5")
-assert w.has_src()
-assert w.srcs().str(w.src()) == "top.v:1.1-1.5"
+assert w.attributes.has_src()
+assert w.srcs().str(w.attributes.src()) == "top.v:1.1-1.5"
 assert w.attributes["\\src"].decode_string() == "top.v:1.1-1.5"
 assert w.get_string_attribute("\\src") == "top.v:1.1-1.5"
 
@@ -20,7 +20,7 @@ assert len(w.attributes.keys()) == len(w.attributes.values()) == 2
 assert w.attributes.get("\\missing") is None
 
 del w.attributes["\\src"]
-assert not w.has_src()
+assert not w.attributes.has_src()
 assert "\\src" not in w.attributes
 for missing in (lambda: w.attributes["\\src"], lambda: w.attributes.__delitem__("\\src")):
 	try:
@@ -30,11 +30,11 @@ for missing in (lambda: w.attributes["\\src"], lambda: w.attributes.__delitem__(
 		pass
 
 w.attributes = {"\\src": ys.Const("top.v:2.1-2.5"), "\\note": ys.Const("a|b")}
-assert w.srcs().str(w.src()) == "top.v:2.1-2.5"
+assert w.srcs().str(w.attributes.src()) == "top.v:2.1-2.5"
 assert not w.has_attribute("\\keep")
 assert set(w.get_strpool_attribute("\\note")) == {"a", "b"}
 w.attributes = {}
-assert not w.has_src() and len(w.attributes) == 0
+assert not w.attributes.has_src() and len(w.attributes) == 0
 
 w.set_string_attribute("\\note", "x")
 w.set_string_attribute("\\note", "")

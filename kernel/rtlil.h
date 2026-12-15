@@ -640,11 +640,6 @@ struct RTLIL::AttrObject
 {
 	RTLIL::Attributes attributes;
 
-	SrcRef src() const { return src_; }
-	void set_src(SrcRef ref) { src_ = ref; }
-	bool has_src() const { return src_ != SrcRef::Null; }
-	void clear_attributes() { attributes.entries_.clear(); src_ = SrcRef::Null; }
-
 	bool has_attribute(ConstantPlainAttributeName name) const;
 
 	void set_bool_attribute(ConstantPlainAttributeName name, bool value=true);
@@ -665,9 +660,6 @@ struct RTLIL::AttrObject
 
 	void set_intvec_attribute(ConstantPlainAttributeName name, const vector<int> &data);
 	vector<int> get_intvec_attribute(ConstantPlainAttributeName name) const;
-
-private:
-	SrcRef src_ = SrcRef::Null;
 };
 
 #include "kernel/rtlil_twine_compat.h"

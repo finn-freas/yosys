@@ -10,13 +10,13 @@ static bool same_pools(AttrTarget target, AttrSource source)
 static SrcRef src_in_target_pool(AttrTarget target, AttrSource source)
 {
 	if (same_pools(target, source))
-		return source.object->src();
-	return target.owner->srcs().copy_from(source.owner->srcs(), source.object->src());
+		return source.object->attributes.src();
+	return target.owner->srcs().copy_from(source.owner->srcs(), source.object->attributes.src());
 }
 
 void transfer_specialized(AttrTarget target, AttrSource source)
 {
-	target.object->set_src(src_in_target_pool(target, source));
+	target.object->attributes.set_src(src_in_target_pool(target, source));
 }
 
 void transfer_attributes(AttrTarget target, AttrSource source)
@@ -27,9 +27,9 @@ void transfer_attributes(AttrTarget target, AttrSource source)
 
 void absorb_specialized(AttrTarget target, AttrSource source)
 {
-	SrcRef merged = target.owner->srcs().merge(target.object->src(), src_in_target_pool(target, source));
+	SrcRef merged = target.owner->srcs().merge(target.object->attributes.src(), src_in_target_pool(target, source));
 	if (merged != SrcRef::Null)
-		target.object->set_src(merged);
+		target.object->attributes.set_src(merged);
 }
 
 void absorb_attributes(AttrTarget target, AttrSource source)
@@ -39,7 +39,7 @@ void absorb_attributes(AttrTarget target, AttrSource source)
 
 void slice_specialized(AttrTarget part, AttrSource whole, const std::vector<int> &)
 {
-	part.object->set_src(src_in_target_pool(part, whole));
+	part.object->attributes.set_src(src_in_target_pool(part, whole));
 }
 
 void slice_attributes(AttrTarget part, AttrSource whole, const std::vector<int> &bits)

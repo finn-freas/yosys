@@ -344,7 +344,7 @@ namespace pyosys {
 	}
 
 	template<typename View>
-	static void bind_view(py::module &m, const char *name, bool writable)
+	static py::class_<View> bind_view(py::module &m, const char *name, bool writable)
 	{
 		auto cls = py::class_<View>(m, name)
 			.def("__getitem__", &view_at<View>)
@@ -360,6 +360,7 @@ namespace pyosys {
 		if (writable)
 			cls.def("__setitem__", [](View &v, const NameArg &key, const typename View::Value &value) { v.set(view_name(v, key, true), value); })
 				.def("__delitem__", [](View &v, const NameArg &key) { view_at(v, key); v.erase(view_name(v, key, false)); });
+		return cls;
 	}
 
 	template<typename T>
@@ -682,7 +683,10 @@ namespace pyosys {
 		// <!-- generated pymod-level code -->
 
 		bind_view<NameMapView<RTLIL::Const>>(m, "NameConstView", true);
-		bind_view<AttributesView>(m, "AttributesView", true);
+		bind_view<AttributesView>(m, "AttributesView", true)
+			.def("src", [](const AttributesView &v) { return v.target.object->attributes.src(); })
+			.def("set_src", [](AttributesView &v, SrcRef ref) { v.target.object->attributes.set_src(ref); }, py::arg("ref"))
+			.def("has_src", [](const AttributesView &v) { return v.target.object->attributes.has_src(); });
 		bind_view<NameMapView<RTLIL::SigSpec>>(m, "NameSigSpecView", false);
 		bind_view<NameMapView<RTLIL::Module *>>(m, "NameModuleView", false);
 		bind_view<NameMapView<RTLIL::Wire *>>(m, "NameWireView", false);

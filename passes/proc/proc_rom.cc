@@ -153,7 +153,7 @@ struct RomWorker
 
 		// Ok, let's do it.
 		RTLIL::Wire *rdata_wire = module->addWire(NEW_ID, GetSize(lhs));
-		rdata_wire->set_src(sw->src());
+		rdata_wire->attributes.set_src(sw->attributes.src());
 		SigSpec rdata = rdata_wire;
 		Mem mem(module, NEW_ID, GetSize(lhs), 0, 1 << abits);
 		transfer_attributes(&mem, sw);
@@ -187,16 +187,16 @@ struct RomWorker
 
 		mem.emit();
 
-		if (sw->has_src()) {
-			mem.inits[0].cell->set_src(sw->src());
-			mem.rd_ports[0].cell->set_src(sw->src());
+		if (sw->attributes.has_src()) {
+			mem.inits[0].cell->attributes.set_src(sw->attributes.src());
+			mem.rd_ports[0].cell->attributes.set_src(sw->attributes.src());
 		}
 
 		for (auto cs: sw->cases)
 			delete cs;
 		sw->cases.clear();
 		sw->signal = sw->signal.extract(0, swsigbits);
-		SrcRef action_src = mem.src();
+		SrcRef action_src = mem.attributes.src();
 		if (abits == GetSize(sw->signal)) {
 			sw->signal = SigSpec();
 			RTLIL::CaseRule *cs = new RTLIL::CaseRule(module);

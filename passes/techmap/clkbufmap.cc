@@ -354,7 +354,7 @@ struct ClkbufmapPass : public Pass {
 				Wire *wire = it.first;
 				Wire *new_wire = it.second;
 				module->swap_names(new_wire, wire);
-				wire->clear_attributes();
+				wire->attributes.clear();
 				wire->port_id = 0;
 				wire->port_input = false;
 				wire->port_output = false;

@@ -20,7 +20,7 @@ void set_src(RTLIL::Design *design, RTLIL::AttrObject *object)
 		return;
 	src_counter++;
 	SrcPool &srcs = design->srcs();
-	object->set_src(srcs.add(srcs.location(srcs.file("flatten_perf_source_file.v"), src_counter, 1, src_counter, 20)));
+	object->attributes.set_src(srcs.add(srcs.location(srcs.file("flatten_perf_source_file.v"), src_counter, 1, src_counter, 20)));
 }
 
 std::string pad(std::string name)

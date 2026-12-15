@@ -56,13 +56,13 @@ RTLIL::SigSpec find_any_lvalue(const RTLIL::Process *proc)
 
 void transfer_wire_sources(const SigSpec &sig, Cell *cell, const RTLIL::Process *proc)
 {
-	std::vector<SrcRef> sources{proc->src()};
+	std::vector<SrcRef> sources{proc->attributes.src()};
 	for (auto chunk : sig.chunks())
-		if (chunk.wire && chunk.wire->has_src())
-			sources.push_back(chunk.wire->src());
+		if (chunk.wire && chunk.wire->attributes.has_src())
+			sources.push_back(chunk.wire->attributes.src());
 	SrcRef fused = cell->srcs().merge(std::span<const SrcRef>{sources});
 	if (fused != SrcRef::Null)
-		cell->set_src(fused);
+		cell->attributes.set_src(fused);
 }
 
 void gen_dffsr_complex(RTLIL::Module *mod, RTLIL::SigSpec sig_d, RTLIL::SigSpec sig_q, RTLIL::SigSpec clk, bool clk_polarity,
@@ -78,16 +78,16 @@ void gen_dffsr_complex(RTLIL::Module *mod, RTLIL::SigSpec sig_d, RTLIL::SigSpec 
 	for (auto it = async_rules.crbegin(); it != async_rules.crend(); it++)
 	{
 		const auto& [sync_value, rule] = *it;
-		const auto pos_trig = rule->type == RTLIL::SyncType::ST1 ? rule->signal : mod->Not(NEW_ID, rule->signal, false, proc->src());
+		const auto pos_trig = rule->type == RTLIL::SyncType::ST1 ? rule->signal : mod->Not(NEW_ID, rule->signal, false, proc->attributes.src());
 
 		// If pos_trig is true, we have priority at this point in the tree so
 		// set a bit if sync_value has a set bit. Otherwise, defer to the rest
 		// of the priority tree
-		sig_sr_set = mod->Mux(NEW_ID, sig_sr_set, sync_value, pos_trig, proc->src());
+		sig_sr_set = mod->Mux(NEW_ID, sig_sr_set, sync_value, pos_trig, proc->attributes.src());
 
 		// Same deal with clear bit
-		const auto sync_value_inv = mod->Not(NEW_ID, sync_value, false, proc->src());
-		sig_sr_clr = mod->Mux(NEW_ID, sig_sr_clr, sync_value_inv, pos_trig, proc->src());
+		const auto sync_value_inv = mod->Not(NEW_ID, sync_value, false, proc->attributes.src());
+		sig_sr_clr = mod->Mux(NEW_ID, sig_sr_clr, sync_value_inv, pos_trig, proc->attributes.src());
 	}
 
 	std::stringstream sstr;
@@ -163,7 +163,7 @@ void gen_dff(RTLIL::Module *mod, RTLIL::SigSpec sig_in, RTLIL::Const val_rst, RT
 static void error_at_src(const RTLIL::Process *proc, SrcRef src, const std::string &msg)
 {
 	if (src == SrcRef::Null)
-		src = proc->src();
+		src = proc->attributes.src();
 	if (src == SrcRef::Null)
 		log_error("%s\n", msg);
 	else
@@ -250,12 +250,12 @@ void proc_dff(RTLIL::Module *mod, RTLIL::Process *proc, ConstEval &ce)
 			// (with appropriate negation)
 			RTLIL::SigSpec triggers;
 			for (const auto &[_, it] : async_rules)
-				triggers.append(it->type == RTLIL::SyncType::ST1 ? it->signal : mod->Not(NEW_ID, it->signal, false, proc->src()));
+				triggers.append(it->type == RTLIL::SyncType::ST1 ? it->signal : mod->Not(NEW_ID, it->signal, false, proc->attributes.src()));
 
 			// Put this into the dummy sync rule so it can be treated the same
 			// as ones coming from the module
 			single_async_rule.type = RTLIL::SyncType::ST1;
-			single_async_rule.signal = mod->ReduceOr(NEW_ID, triggers, false, proc->src());
+			single_async_rule.signal = mod->ReduceOr(NEW_ID, triggers, false, proc->attributes.src());
 			// TODO: merge the src of the collapsed rules' actions once something reads it
 			single_async_rule.actions.push_back({sig, rstval});
 
@@ -273,9 +273,9 @@ void proc_dff(RTLIL::Module *mod, RTLIL::Process *proc, ConstEval &ce)
 		if (async_rules.size() == 1 && async_rules.front().first == sig) {
 			const auto& [_, rule] = async_rules.front();
 			if (rule->type == RTLIL::SyncType::ST1)
-				insig = mod->Mux(NEW_ID, insig, sig, rule->signal, proc->src());
+				insig = mod->Mux(NEW_ID, insig, sig, rule->signal, proc->attributes.src());
 			else
-				insig = mod->Mux(NEW_ID, sig, insig, rule->signal, proc->src());
+				insig = mod->Mux(NEW_ID, sig, insig, rule->signal, proc->attributes.src());
 
 			async_rules.clear();
 		}

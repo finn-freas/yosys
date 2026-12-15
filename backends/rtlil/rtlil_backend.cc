@@ -141,8 +141,8 @@ void RTLIL_BACKEND::dump_attributes(std::ostream &f, std::string indent, AttrSou
 		for (IdString id : RTLIL::specialized_attributes)
 			if (std::optional<RTLIL::Const> value = export_attribute(source, id))
 				dump_attribute(f, indent, design, id, *value, mode);
-	} else if (obj->has_src()) {
-		SrcRef id = obj->src();
+	} else if (obj->attributes.has_src()) {
+		SrcRef id = obj->attributes.src();
 		f << stringf("%s" "attribute \\src ", indent);
 		const std::vector<IdString> &members = source.owner->srcs().locations(id);
 		if (emitted_twines != nullptr)

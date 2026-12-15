@@ -7,7 +7,7 @@ static void import_src(AttrTarget target, const RTLIL::Const &value)
 {
 	if (!value.empty() && !(value.flags & RTLIL::CONST_FLAG_STRING))
 		log_error("Attribute `src' must be a string.\n");
-	target.object->set_src(target.owner->srcs().add_parsed(value.decode_string()));
+	target.object->attributes.set_src(target.owner->srcs().add_parsed(value.decode_string()));
 }
 
 void import_attribute(AttrTarget target, RTLIL::IdString id, const RTLIL::Const &value)
@@ -21,7 +21,7 @@ void import_attribute(AttrTarget target, RTLIL::IdString id, const RTLIL::Const 
 void import_attributes(AttrTarget target, dict<RTLIL::IdString, RTLIL::Const> attributes)
 {
 	auto &plain = RTLIL::PlainAttributeAccess::of(target.object->attributes);
-	target.object->set_src(SrcRef::Null);
+	target.object->attributes.set_src(SrcRef::Null);
 	if (!attributes.count(ID::src)) {
 		plain = std::move(attributes);
 		return;
@@ -35,7 +35,7 @@ void import_attributes(AttrTarget target, dict<RTLIL::IdString, RTLIL::Const> at
 void remove_attribute(AttrTarget target, RTLIL::IdString id)
 {
 	if (id == ID::src)
-		target.object->set_src(SrcRef::Null);
+		target.object->attributes.set_src(SrcRef::Null);
 	else
 		RTLIL::PlainAttributeAccess::of(target.object->attributes).erase(id);
 }
@@ -43,9 +43,9 @@ void remove_attribute(AttrTarget target, RTLIL::IdString id)
 std::optional<RTLIL::Const> export_attribute(AttrSource source, RTLIL::IdString id)
 {
 	if (id == ID::src) {
-		if (!source.object->has_src())
+		if (!source.object->attributes.has_src())
 			return std::nullopt;
-		return RTLIL::Const(source.owner->srcs().str(source.object->src()));
+		return RTLIL::Const(source.owner->srcs().str(source.object->attributes.src()));
 	}
 	const auto &plain = RTLIL::PlainAttributeAccess::of(source.object->attributes);
 	auto it = plain.find(id);

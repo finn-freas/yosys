@@ -297,7 +297,7 @@ void VerificImporter::import_attributes(RTLIL::AttrObject *target, DesignObj *ob
 	auto &attributes = target->attributes;
 
 	if (obj->Linefile())
-		target->set_src(src_location(module->srcs(), obj->Linefile()));
+		target->attributes.set_src(src_location(module->srcs(), obj->Linefile()));
 
 	FOREACH_ATTRIBUTE(obj, mi, attr) {
 		if (attr->Key()[0] == ' ' || attr->Value() == nullptr)
@@ -1117,7 +1117,7 @@ bool VerificImporter::import_netlist_instance_cells(Instance *inst, RTLIL::IdStr
 
 		RTLIL::Process *proc = module->addProcess(new_verific_id(inst));
 		import_attributes(proc, inst);
-		SrcRef src = proc->src();
+		SrcRef src = proc->attributes.src();
 
 		RTLIL::CaseRule *current_case = &proc->root_case;
 		current_case = &proc->root_case;

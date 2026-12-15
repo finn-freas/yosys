@@ -1515,7 +1515,7 @@ void AbcModuleState::extract(RTLIL::Design *design, RTLIL::Module *module)
 		RTLIL::Wire *orig_wire = nullptr;
 		RTLIL::Wire *wire = module->addWire(remap_name(w->name, &orig_wire));
 		if (orig_wire != nullptr)
-			wire->set_src(orig_wire->src());
+			wire->attributes.set_src(orig_wire->attributes.src());
 		if (markgroups) wire->attributes[ID::abcgroup] = map_autoidx;
 		design->select(module, wire);
 	}

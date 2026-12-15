@@ -823,21 +823,21 @@ struct SimInstance
 
 	static void log_source(RTLIL::Cell *cell)
 	{
-		for (IdString loc : cell->srcs().locations(cell->src()))
+		for (IdString loc : cell->srcs().locations(cell->attributes.src()))
 			log("    %s\n", cell->twines().str(loc));
 	}
 
 	void log_cell_w_hierarchy(std::string opening_verbiage, RTLIL::Cell *cell)
 	{
 		log_assert(cell->module == module);
-		bool has_src = cell->has_src();
+		bool has_src = cell->attributes.has_src();
 		log("%s %s%s\n", opening_verbiage,
 			cell, has_src ? " at" : "");
 		log_source(cell);
 
 		struct SimInstance *sim = this;
 		while (sim->instance) {
-			has_src = sim->instance->has_src();
+			has_src = sim->instance->attributes.has_src();
 			log("  in instance %s of module %s%s\n", sim->instance,
 				sim->instance->type.unescape(), has_src ? " at" : "");
 			log_source(sim->instance);
@@ -941,8 +941,8 @@ struct SimInstance
 			for (auto cell : formal_database)
 			{
 				string label = cell->name.unescape();
-				if (cell->has_src())
-					label = cell->srcs().str(cell->src());
+				if (cell->attributes.has_src())
+					label = cell->srcs().str(cell->attributes.src());
 
 				State a = get_state(cell->getPort(ID::A))[0];
 				State en = get_state(cell->getPort(ID::EN))[0];
@@ -2178,7 +2178,7 @@ struct SimWorker : SimShared
 			json.entry("step", assertion.step);
 			json.entry("type", assertion.cell->type.unescape());
 			json.entry("path", assertion.instance->witness_full_path(assertion.cell));
-			auto src = assertion.cell->srcs().str(assertion.cell->src());
+			auto src = assertion.cell->srcs().str(assertion.cell->attributes.src());
 			if (!src.empty()) {
 				json.entry("src", src);
 			}
@@ -2191,7 +2191,7 @@ struct SimWorker : SimShared
 			json.begin_object();
 			json.entry("step", output.step);
 			json.entry("path", output.instance->witness_full_path(output.cell));
-			auto src = output.cell->srcs().str(output.cell->src());
+			auto src = output.cell->srcs().str(output.cell->attributes.src());
 			if (!src.empty()) {
 				json.entry("src", src);
 			}

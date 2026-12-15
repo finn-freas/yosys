@@ -161,7 +161,7 @@ static void check_unique_id(RTLIL::Module *module, IdString id,
 		const AstNode *node, const char *to_add_kind)
 {
 	auto already_exists = [&](const RTLIL::AttrObject *existing, const char *existing_kind) {
-		std::string src = module->design->srcs().str(existing->src());
+		std::string src = module->design->srcs().str(existing->attributes.src());
 		std::string location_str = "earlier";
 		if (!src.empty())
 			location_str = "at " + src;

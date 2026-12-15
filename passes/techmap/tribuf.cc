@@ -46,7 +46,7 @@ class TribufCells {
 		SigSpec sig_b = cell->getPort(ID::B);
 		SigSpec sig_s = cell->getPort(ID::S);
 		SigSpec sig_y = cell->getPort(ID::Y);
-		SrcRef src = cell->src();
+		SrcRef src = cell->attributes.src();
 
 		// Slice the tribuf based on the z-ness of A and B
 		SigSpec mux_a, mux_b, mux_y, s_a, s_y, ns_a, ns_y, off_y;

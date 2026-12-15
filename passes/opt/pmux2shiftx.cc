@@ -361,7 +361,7 @@ struct Pmux2ShiftxPass : public Pass {
 				if (cell->type != ID($pmux))
 					continue;
 
-				SrcRef src = cell->src();
+				SrcRef src = cell->attributes.src();
 				int width = cell->getParam(ID::WIDTH).as_int();
 				int width_bits = ceil_log2(width);
 				int extwidth = width;

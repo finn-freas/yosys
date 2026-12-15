@@ -73,7 +73,7 @@ struct SrcLossCheck {
 
 	void note(const RTLIL::AttrObject *obj, Hasher::hash_t id, const std::string &group, const std::string &name)
 	{
-		if (obj->has_src() || !seen.insert(id).second)
+		if (obj->attributes.has_src() || !seen.insert(id).second)
 			return;
 		SrcLossGroup &g = groups[group];
 		if (g.count++ == 0)

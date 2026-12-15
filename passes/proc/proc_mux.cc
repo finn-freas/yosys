@@ -71,8 +71,8 @@ struct SnippetSourceMapper
 				return;
 			}
 		}
-		if (cs->has_src())
-			sources.push_back(cs->src());
+		if (cs->attributes.has_src())
+			sources.push_back(cs->attributes.src());
 	}
 };
 
@@ -215,8 +215,8 @@ struct SnippetSwCache
 void apply_attrs(RTLIL::Cell *cell, const RTLIL::SwitchRule *sw, const RTLIL::CaseRule *cs)
 {
 	transfer_attributes(cell, sw);
-	if (cs->has_src())
-		cell->set_src(cs->src());
+	if (cs->attributes.has_src())
+		cell->attributes.set_src(cs->attributes.src());
 }
 
 struct MuxGenContext
@@ -266,7 +266,7 @@ struct MuxGenContext
 				apply_attrs(eq_cell, sw, cs);
 				SrcRef eq_src = mod->srcs().merge(sw->signal_src, cs->compare_src);
 				if (eq_src != SrcRef::Null)
-					eq_cell->set_src(eq_src);
+					eq_cell->attributes.set_src(eq_src);
 
 				eq_cell->parameters[ID::A_SIGNED] = RTLIL::Const(0);
 				eq_cell->parameters[ID::B_SIGNED] = RTLIL::Const(0);
@@ -294,7 +294,7 @@ struct MuxGenContext
 			RTLIL::Cell *any_cell = mod->addCell(sstr.str() + "_ANY", ID($reduce_or));
 			apply_attrs(any_cell, sw, cs);
 			if (cs->compare_src != SrcRef::Null)
-				any_cell->set_src(cs->compare_src);
+				any_cell->attributes.set_src(cs->compare_src);
 
 			any_cell->parameters[ID::A_SIGNED] = RTLIL::Const(0);
 			any_cell->parameters[ID::A_WIDTH] = RTLIL::Const(cmp_wire->width);
@@ -543,7 +543,7 @@ RTLIL::SigSpec signal_to_mux_tree(MuxTreeContext ctx)
 		}
 		if (auto *mux = mux_gen_ctx.last_mux_cell) {
 			if (!case_sources.empty())
-				mux->set_src(ctx.mod->srcs().merge(std::span<const SrcRef>{case_sources}));
+				mux->attributes.set_src(ctx.mod->srcs().merge(std::span<const SrcRef>{case_sources}));
 			log_assert(mux->getPort(ID::Y).is_wire());
 			transfer_specialized(mux->getPort(ID::Y).as_wire(), mux);
 		}

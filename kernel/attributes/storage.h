@@ -60,6 +60,11 @@ struct RTLIL::Attributes
 	bool empty() const { return entries_.empty(); }
 	int size() const { return entries_.size(); }
 
+	SrcRef src() const { return src_; }
+	void set_src(SrcRef ref) { src_ = ref; }
+	bool has_src() const { return src_ != SrcRef::Null; }
+	void clear() { entries_.clear(); src_ = SrcRef::Null; }
+
 private:
 	friend struct AttrObject;
 	friend struct PlainAttributeAccess;
@@ -68,6 +73,7 @@ private:
 	Attributes &operator=(Attributes &&) = default;
 
 	Dict entries_;
+	SrcRef src_ = SrcRef::Null;
 };
 
 struct RTLIL::PlainAttributeAccess

@@ -222,7 +222,7 @@ struct TechmapWorker
 			apply_prefix(cell->name, m_name_id);
 			IdString m_ref = module->twines().add(m_name_id);
 			RTLIL::Memory *m = module->addMemory(m_ref, it.second);
-			if (m->has_src())
+			if (m->attributes.has_src())
 				absorb_attributes(m, src_cell);
 			memory_renames[old_m_id] = m_name_id;
 			design->select(module, m);
@@ -266,9 +266,9 @@ struct TechmapWorker
 				w->port_id = 0;
 				w->attributes.erase(ID::techmap_autopurge);
 				if (tpl_w->get_bool_attribute(ID::_techmap_special_)) {
-					w->clear_attributes();
+					w->attributes.clear();
 				}
-				if (w->has_src())
+				if (w->attributes.has_src())
 					absorb_attributes(w, src_cell);
 			}
 			design->select(module, w);

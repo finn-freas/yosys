@@ -55,9 +55,9 @@ struct PrintAttrsPass : public Pass {
 	}
 
 	static void log_src(const RTLIL::Design *design, const RTLIL::AttrObject *obj, const unsigned int indent) {
-		if (obj->has_src())
+		if (obj->attributes.has_src())
 			log("%s(* src=\"%s\" *)\n", get_indent_str(indent),
-					design->srcs().str(obj->src()));
+					design->srcs().str(obj->attributes.src()));
 	}
 
 	void execute(std::vector<std::string> args, RTLIL::Design *design) override

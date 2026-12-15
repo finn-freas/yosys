@@ -93,13 +93,13 @@ struct MemoryMapWorker
 		log_assert(GetSize(addr_sig) == GetSize(addr_val));
 
 		RTLIL::Cell *&cell = decoder_cache[key];
-		if (cell != nullptr && module->srcs().merge(cell->src(), mem_src) == cell->src())
+		if (cell != nullptr && module->srcs().merge(cell->attributes.src(), mem_src) == cell->attributes.src())
 			return cell->getPort(ID::Y).as_wire();
 
 		if (GetSize(addr_sig) < 2) {
 			if (cell == nullptr) {
 				RTLIL::Wire *y = module->addWire(NEW_ID);
-				y->set_src(mem_src);
+				y->attributes.set_src(mem_src);
 				cell = module->addEq(NEW_ID, addr_sig, addr_val, y, false, mem_src);
 			}
 		} else {
@@ -108,12 +108,12 @@ struct MemoryMapWorker
 			RTLIL::Wire *right_eq = addr_decode(addr_sig.extract(split_at, GetSize(addr_sig) - split_at), addr_val.extract(split_at, GetSize(addr_val) - split_at));
 			if (cell == nullptr) {
 				RTLIL::Wire *y = module->addWire(NEW_ID);
-				y->set_src(mem_src);
+				y->attributes.set_src(mem_src);
 				cell = module->addAnd(NEW_ID, left_eq, right_eq, y, false, mem_src);
 			}
 		}
 
-		cell->set_src(module->srcs().merge(cell->src(), mem_src));
+		cell->attributes.set_src(module->srcs().merge(cell->attributes.src(), mem_src));
 		return cell->getPort(ID::Y).as_wire();
 	}
 
@@ -122,7 +122,7 @@ struct MemoryMapWorker
 		std::set<int> static_ports;
 		std::map<int, RTLIL::SigSpec> static_cells_map;
 
-		mem_src = mem.src();
+		mem_src = mem.attributes.src();
 
 		SigSpec init_data = mem.get_init_data();
 
@@ -255,11 +255,11 @@ struct MemoryMapWorker
 					c->parameters[ID::CLK_POLARITY] = RTLIL::Const(refclock_pol);
 					c->setPort(ID::CLK, refclock);
 				}
-				c->set_src(mem_src);
+				c->attributes.set_src(mem_src);
 				c->parameters[ID::WIDTH] = mem.width;
 
 				RTLIL::Wire *w_in = module->addWire(genid(mem.memid, "", addr, "$d"), mem.width);
-				w_in->set_src(mem_src);
+				w_in->attributes.set_src(mem_src);
 				data_reg_in[idx] = w_in;
 				c->setPort(ID::D, w_in);
 
@@ -268,7 +268,7 @@ struct MemoryMapWorker
 					w_out_name = genid(mem.memid, "", addr, "$q");
 
 				RTLIL::Wire *w_out = module->addWire(w_out_name, mem.width);
-				w_out->set_src(mem_src);
+				w_out->attributes.set_src(mem_src);
 				wire_names.insert(w_out->name.str());
 
 				if (formal && mem.packed && mem.cell->name.isPublic()) {
@@ -313,7 +313,7 @@ struct MemoryMapWorker
 				for (size_t k = 0; k < rd_signals.size(); k++)
 				{
 					RTLIL::Cell *c = module->addCell(genid(mem.memid, "$rdmux", i, "", j, "", k), ID($mux));
-					c->set_src(mem_src);
+					c->attributes.set_src(mem_src);
 					c->parameters[ID::WIDTH] = GetSize(port.data);
 					c->setPort(ID::Y, rd_signals[k]);
 					c->setPort(ID::S, rd_addr.extract(abits-j-1, 1));
@@ -321,8 +321,8 @@ struct MemoryMapWorker
 
 					RTLIL::Wire *w_a = module->addWire(genid(mem.memid, "$rdmux", i, "", j, "", k, "$a"), GetSize(port.data));
 					RTLIL::Wire *w_b = module->addWire(genid(mem.memid, "$rdmux", i, "", j, "", k, "$b"), GetSize(port.data));
-					w_a->set_src(mem_src);
-					w_b->set_src(mem_src);
+					w_a->attributes.set_src(mem_src);
+					w_b->attributes.set_src(mem_src);
 					c->setPort(ID::A, w_a);
 					c->setPort(ID::B, w_b);
 
@@ -377,7 +377,7 @@ struct MemoryMapWorker
 						if (wr_bit != State::S1)
 						{
 							RTLIL::Cell *c = module->addCell(genid(mem.memid, "$wren", addr, "", j, "", wr_offset), ID($and));
-							c->set_src(mem_src);
+							c->attributes.set_src(mem_src);
 							c->parameters[ID::A_SIGNED] = RTLIL::Const(0);
 							c->parameters[ID::B_SIGNED] = RTLIL::Const(0);
 							c->parameters[ID::A_WIDTH] = RTLIL::Const(1);
@@ -387,19 +387,19 @@ struct MemoryMapWorker
 							c->setPort(ID::B, wr_bit);
 
 							w = module->addWire(genid(mem.memid, "$wren", addr, "", j, "", wr_offset, "$y"));
-							w->set_src(mem_src);
+							w->attributes.set_src(mem_src);
 							c->setPort(ID::Y, RTLIL::SigSpec(w));
 						}
 
 						RTLIL::Cell *c = module->addCell(genid(mem.memid, "$wrmux", addr, "", j, "", wr_offset), ID($mux));
-						c->set_src(mem_src);
+						c->attributes.set_src(mem_src);
 						c->parameters[ID::WIDTH] = wr_width;
 						c->setPort(ID::A, sig.extract(wr_offset, wr_width));
 						c->setPort(ID::B, port.data.extract(wr_offset + sub * mem.width, wr_width));
 						c->setPort(ID::S, RTLIL::SigSpec(w));
 
 						w = module->addWire(genid(mem.memid, "$wrmux", addr, "", j, "", wr_offset, "$y"), wr_width);
-						w->set_src(mem_src);
+						w->attributes.set_src(mem_src);
 						c->setPort(ID::Y, w);
 
 						sig.replace(wr_offset, w);

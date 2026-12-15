@@ -555,8 +555,8 @@ struct RTLILFrontendWorker {
 	void apply_attrs(RTLIL::AttrObject *obj)
 	{
 		import_attributes({current_module, obj}, std::move(attrbuf));
-		if (!obj->has_src())
-			obj->set_src(pending_src);
+		if (!obj->attributes.has_src())
+			obj->attributes.set_src(pending_src);
 		pending_src = SrcRef::Null;
 		attrbuf.clear();
 	}

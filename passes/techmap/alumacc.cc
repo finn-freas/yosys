@@ -57,7 +57,7 @@ struct AlumaccWorker
 						cached_slt = cached_sf;
 					} else {
 						get_of();
-						cached_slt = alu_cell->module->Xor(NEW_ID, cached_of, cached_sf, false, alu_cell->src());
+						cached_slt = alu_cell->module->Xor(NEW_ID, cached_of, cached_sf, false, alu_cell->attributes.src());
 					}
 				}
 
@@ -76,8 +76,8 @@ struct AlumaccWorker
 				if (GetSize(cached_sgt) == 0) {
 					get_lt(this_signed);
 					get_eq();
-					SigSpec Or = alu_cell->module->Or(NEW_ID, cached_slt, cached_eq, false, alu_cell->src());
-					cached_sgt = alu_cell->module->Not(NEW_ID, Or, false, alu_cell->src());
+					SigSpec Or = alu_cell->module->Or(NEW_ID, cached_slt, cached_eq, false, alu_cell->attributes.src());
+					cached_sgt = alu_cell->module->Not(NEW_ID, Or, false, alu_cell->attributes.src());
 				}
 
 				return cached_sgt;
@@ -85,8 +85,8 @@ struct AlumaccWorker
 				if (GetSize(cached_gt) == 0) {
 					get_lt(this_signed);
 					get_eq();
-					SigSpec Or = alu_cell->module->Or(NEW_ID, cached_lt, cached_eq, false, alu_cell->src());
-					cached_gt = alu_cell->module->Not(NEW_ID, Or, false, alu_cell->src());
+					SigSpec Or = alu_cell->module->Or(NEW_ID, cached_lt, cached_eq, false, alu_cell->attributes.src());
+					cached_gt = alu_cell->module->Not(NEW_ID, Or, false, alu_cell->attributes.src());
 				}
 
 				return cached_gt;
@@ -95,13 +95,13 @@ struct AlumaccWorker
 
 		RTLIL::SigSpec get_eq() {
 			if (GetSize(cached_eq) == 0)
-				cached_eq = alu_cell->module->ReduceAnd(NEW_ID, alu_cell->getPort(ID::X), false, alu_cell->src());
+				cached_eq = alu_cell->module->ReduceAnd(NEW_ID, alu_cell->getPort(ID::X), false, alu_cell->attributes.src());
 			return cached_eq;
 		}
 
 		RTLIL::SigSpec get_ne() {
 			if (GetSize(cached_ne) == 0)
-				cached_ne = alu_cell->module->Not(NEW_ID, get_eq(), false, alu_cell->src());
+				cached_ne = alu_cell->module->Not(NEW_ID, get_eq(), false, alu_cell->attributes.src());
 			return cached_ne;
 		}
 
@@ -109,7 +109,7 @@ struct AlumaccWorker
 			if (GetSize(cached_cf) == 0) {
 				cached_cf = alu_cell->getPort(ID::CO);
 				log_assert(GetSize(cached_cf) >= 1);
-				cached_cf = alu_cell->module->Not(NEW_ID, cached_cf[GetSize(cached_cf)-1], false, alu_cell->src());
+				cached_cf = alu_cell->module->Not(NEW_ID, cached_cf[GetSize(cached_cf)-1], false, alu_cell->attributes.src());
 			}
 			return cached_cf;
 		}
@@ -121,10 +121,10 @@ struct AlumaccWorker
 				if (oversized) {
 					auto max_input = max(GetSize(a), GetSize(b));
 					log_assert(max_input >= 1);
-					cached_of = alu_cell->module->Xor(NEW_ID, cached_of[max_input], cached_of[max_input-1], false, alu_cell->src());
+					cached_of = alu_cell->module->Xor(NEW_ID, cached_of[max_input], cached_of[max_input-1], false, alu_cell->attributes.src());
 				} else {
 					log_assert(GetSize(y) >= 1);
-					cached_of = alu_cell->module->Xor(NEW_ID, cached_of[GetSize(y)], cached_of[GetSize(y)-1], false, alu_cell->src());
+					cached_of = alu_cell->module->Xor(NEW_ID, cached_of[GetSize(y)], cached_of[GetSize(y)-1], false, alu_cell->attributes.src());
 				}
 			}
 			return cached_of;
@@ -614,7 +614,7 @@ struct AlumaccWorker
 				if (cmp_ne) sig.append(n->get_ne());
 
 				if (GetSize(sig) > 1)
-					sig = module->ReduceOr(NEW_ID, sig, false, n->alu_cell->src());
+					sig = module->ReduceOr(NEW_ID, sig, false, n->alu_cell->attributes.src());
 
 				sig.extend_u0(GetSize(cmp_y));
 				module->connect(cmp_y, sig);

@@ -697,8 +697,8 @@ struct SatHelper
 		strftime(stime, sizeof(stime), "%c", now);
 
 		std::string module_fname = "unknown";
-		if (module->has_src())
-			module_fname = module->srcs().str(module->src());
+		if (module->attributes.has_src())
+			module_fname = module->srcs().str(module->attributes.src());
 
 		fprintf(f, "$date\n");
 		fprintf(f, "    %s\n", stime);

@@ -287,9 +287,9 @@ struct SimpleContext
 				if (!ff.pol_clr)
 					worker.module->connect(ff.sig_q[i], ff.sig_clr[i]);
 				else if (ff.is_fine)
-					worker.module->addNotGate(NEW_ID, ff.sig_clr[i], ff.sig_q[i], cell->src());
+					worker.module->addNotGate(NEW_ID, ff.sig_clr[i], ff.sig_q[i], cell->attributes.src());
 				else
-					worker.module->addNot(NEW_ID, ff.sig_clr[i], ff.sig_q[i], false, cell->src());
+					worker.module->addNot(NEW_ID, ff.sig_clr[i], ff.sig_q[i], false, cell->attributes.src());
 				log("Handling always-active SET at position %d on %s (%s) from module %s (changing to combinatorial circuit).\n",
 						i, cell, cell->type.unescape(), worker.module);
 				sr_removed = true;
@@ -378,7 +378,7 @@ struct SimpleContext
 			// ALOAD always active
 			log("Handling always-active async load on %s (%s) from module %s (changing to combinatorial circuit).\n",
 					cell, cell->type.unescape(), worker.module);
-			SrcRef src = cell->src();
+			SrcRef src = cell->attributes.src();
 			ff.remove();
 
 			if (ff.has_sr) {
@@ -514,9 +514,9 @@ struct SimpleContext
 			log("Handling D = Q on %s (%s) from module %s (conecting SRST instead).\n",
 					cell, cell->type.unescape(), worker.module);
 			if (ff.has_ce && ff.ce_over_srst) {
-				SigSpec ce = ff.pol_ce ? ff.sig_ce : create_not(ff.sig_ce, ff.is_fine, cell->src());
-				SigSpec srst = ff.pol_srst ? ff.sig_srst : create_not(ff.sig_srst, ff.is_fine, cell->src());
-				ff.sig_ce = create_and(ce, srst, ff.is_fine, cell->src());
+				SigSpec ce = ff.pol_ce ? ff.sig_ce : create_not(ff.sig_ce, ff.is_fine, cell->attributes.src());
+				SigSpec srst = ff.pol_srst ? ff.sig_srst : create_not(ff.sig_srst, ff.is_fine, cell->attributes.src());
+				ff.sig_ce = create_and(ce, srst, ff.is_fine, cell->attributes.src());
 				ff.pol_ce = true;
 			} else {
 				ff.pol_ce = ff.pol_srst;
@@ -616,7 +616,7 @@ struct SimpleContext
 
 			new_ff.val_srst = new_val_srst_builder.build();
 
-			ctrl_t srst = combine_resets(it.first, ff.is_fine, cell->src());
+			ctrl_t srst = combine_resets(it.first, ff.is_fine, cell->attributes.src());
 			new_ff.has_srst = true;
 			new_ff.sig_srst = srst.first;
 			new_ff.pol_srst = srst.second;
@@ -703,7 +703,7 @@ struct SimpleContext
 		Cell *new_cell = nullptr;
 		for (auto &it : groups) {
 			FfData new_ff = ff.slice(it.second);
-			ctrl_t en = make_patterns_logic(it.first.first, it.first.second, ff.is_fine, cell->src());
+			ctrl_t en = make_patterns_logic(it.first.first, it.first.second, ff.is_fine, cell->attributes.src());
 
 			new_ff.has_ce = true;
 			new_ff.sig_ce = en.first;
