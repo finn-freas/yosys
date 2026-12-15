@@ -239,7 +239,7 @@ struct MuxGenContext
 		sstr << "$procmux$" << (mod->twines().next_autoidx());
 
 		RTLIL::Wire *cmp_wire = mod->addWire(sstr.str() + "_CMP", 0);
-		absorb_specialized(cmp_wire, sw);
+		absorb_attributes(cmp_wire, sw);
 
 		for (auto comp : *compare)
 		{

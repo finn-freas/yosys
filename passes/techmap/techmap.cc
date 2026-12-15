@@ -18,6 +18,7 @@
  */
 
 #include "kernel/yosys.h"
+#include "kernel/attributes/import_export.h"
 #include "kernel/attributes/transfer.h"
 #include "kernel/utils.h"
 #include "kernel/sigtools.h"
@@ -222,7 +223,7 @@ struct TechmapWorker
 			IdString m_ref = module->twines().add(m_name_id);
 			RTLIL::Memory *m = module->addMemory(m_ref, it.second);
 			if (m->has_src())
-				absorb_specialized(m, src_cell);
+				absorb_attributes(m, src_cell);
 			memory_renames[old_m_id] = m_name_id;
 			design->select(module, m);
 		}
@@ -268,7 +269,7 @@ struct TechmapWorker
 					w->clear_attributes();
 				}
 				if (w->has_src())
-					absorb_specialized(w, src_cell);
+					absorb_attributes(w, src_cell);
 			}
 			design->select(module, w);
 
@@ -431,10 +432,12 @@ struct TechmapWorker
 			}
 
 			if (techmap_replace_cell) {
-				absorb_attributes(c, src_cell);
+				for (auto &[name, value] : src_cell->attributes)
+					if (!export_attribute(c, name))
+						import_attribute(c, name, value);
 				c->attributes.erase(ID::reprocess_after);
-			} else
-				absorb_specialized(c, src_cell);
+			}
+			absorb_attributes(c, src_cell);
 		}
 
 		for (auto &it : tpl->connections()) {

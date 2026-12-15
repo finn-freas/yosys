@@ -368,7 +368,7 @@ struct FmcombinePass : public Pass {
 
 		Cell *cell = module->addCell(combined_cell_name, worker.combined_type);
 		transfer_attributes(cell, gold_cell);
-		absorb_specialized(cell, gate_cell);
+		absorb_attributes(cell, gate_cell);
 
 		log("Combining cells %s and %s in module %s into new cell %s.\n", gold_cell, gate_cell, module, cell);
 

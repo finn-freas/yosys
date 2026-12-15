@@ -1123,7 +1123,7 @@ bool VerificImporter::import_netlist_instance_cells(Instance *inst, RTLIL::IdStr
 		current_case = &proc->root_case;
 
 		RTLIL::SwitchRule *sw = new RTLIL::SwitchRule(module);
-		absorb_specialized(sw, proc);
+		absorb_attributes(sw, proc);
 		sw->signal = sig_select;
 		sw->signal_src = src;
 		current_case->switches.push_back(sw);

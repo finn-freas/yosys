@@ -167,7 +167,7 @@ void allconstify_inputs(RTLIL::Module *module, const pool<std::string> &input_wi
 		RTLIL::Cell *allconst = module->addCell("$allconst$" + n, ID($allconst));
 		allconst->setParam(ID(WIDTH), input->width);
 		allconst->setPort(ID::Y, input);
-		absorb_specialized(allconst, input);
+		absorb_attributes(allconst, input);
 		input->port_input = false;
 		log("Replaced input %s with $allconst cell.\n", n);
 	}
