@@ -18,7 +18,6 @@
  */
 
 #include "kernel/yosys.h"
-#include "kernel/attributes/import_export.h"
 #include "kernel/attributes/transfer.h"
 #include "kernel/utils.h"
 #include "kernel/sigtools.h"
@@ -432,9 +431,7 @@ struct TechmapWorker
 			}
 
 			if (techmap_replace_cell) {
-				for (auto &[name, value] : src_cell->attributes)
-					if (!export_attribute(c, name))
-						import_attribute(c, name, value);
+				fill_attributes(c, src_cell);
 				c->attributes.erase(ID::reprocess_after);
 			}
 			absorb_attributes(c, src_cell);

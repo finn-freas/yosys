@@ -155,10 +155,7 @@ void Mem::emit() {
 		Const::Builder rd_srst_value_builder;
 		Const::Builder rd_init_value_builder;
 		for (auto &port : rd_ports) {
-			for (auto &[id, value] : port.attributes)
-				RTLIL::PlainAttributeAccess::of(cell->attributes).emplace(id, value);
-			if (!cell->attributes.has_src())
-				transfer_specialized(cell, {module, &port});
+			fill_attributes(cell, {module, &port});
 			if (port.cell) {
 				module->remove(port.cell);
 				port.cell = nullptr;
@@ -234,10 +231,7 @@ void Mem::emit() {
 		Const::Builder wr_clk_polarity_builder;
 		Const::Builder wr_priority_mask_builder;
 		for (auto &port : wr_ports) {
-			for (auto &[id, value] : port.attributes)
-				RTLIL::PlainAttributeAccess::of(cell->attributes).emplace(id, value);
-			if (!cell->attributes.has_src())
-				transfer_specialized(cell, {module, &port});
+			fill_attributes(cell, {module, &port});
 			if (port.cell) {
 				module->remove(port.cell);
 				port.cell = nullptr;
@@ -278,10 +272,7 @@ void Mem::emit() {
 		cell->setPort(ID::WR_ADDR, wr_addr);
 		cell->setPort(ID::WR_DATA, wr_data);
 		for (auto &init : inits) {
-			for (auto &[id, value] : init.attributes)
-				RTLIL::PlainAttributeAccess::of(cell->attributes).emplace(id, value);
-			if (!cell->attributes.has_src())
-				transfer_specialized(cell, {module, &init});
+			fill_attributes(cell, {module, &init});
 			if (init.cell) {
 				module->remove(init.cell);
 				init.cell = nullptr;
