@@ -119,16 +119,17 @@ static void run_ice40_opts(Module *module)
 				optimized_co.insert(sigmap(cell->getPort(ID::CO)[0]));
 				TwinePool &twines = module->twines();
 				IdString lut_name_attr = twines.add("\\SB_LUT4.name");
-				auto it = cell->attributes.find(lut_name_attr);
-				if (it != cell->attributes.end()) {
-					module->rename(cell, it->second.decode_string());
-					decltype(Cell::attributes) new_attr;
-					for (const auto &a : cell->attributes) {
+				std::optional<Const> lut_name = AttrExport::one(cell, lut_name_attr);
+				if (lut_name) {
+					module->rename(cell, lut_name->decode_string());
+					dict<IdString, RTLIL::Const> old_attr = AttrExport::all(cell).to_dict();
+					old_attr.erase(ID::src);
+					for (auto &[name, value] : old_attr)
+						AttrImport::remove(cell, name);
+					for (const auto &a : old_attr) {
 						std::string aname = twines.str(a.first);
 						if (aname.starts_with("\\SB_LUT4.\\"))
-							new_attr[twines.add(aname.substr(strlen("\\SB_LUT4.")))] = a.second;
-						else if (a.first == ID::src)
-							new_attr.insert(std::make_pair(a.first, a.second));
+							AttrImport::one(cell, twines.add(aname.substr(strlen("\\SB_LUT4."))), a.second);
 						else if (a.first.in(lut_name_attr, ID::keep, ID::module_not_derived))
 							continue;
 						else if (aname.starts_with("\\SB_CARRY.\\"))
@@ -136,7 +137,6 @@ static void run_ice40_opts(Module *module)
 						else
 							log_abort();
 					}
-					cell->attributes = std::move(new_attr);
 				}
 				module->connect(cell->getPort(ID::CO)[0], replacement_output);
 				module->design->scratchpad_set_bool("opt.did_something", true);
