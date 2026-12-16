@@ -77,7 +77,6 @@ struct BoxDerivePass : Pass {
 		extra_args(args, argidx, d);
 
 		IdString naming_attr_ref = naming_attr.empty() ? IdString::Null : d->twines().find(naming_attr);
-
 		Module *base_override = nullptr;
 		if (!base_name.empty()) {
 			IdString base_ref = d->twines().find(base_name);

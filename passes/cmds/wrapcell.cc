@@ -175,7 +175,8 @@ struct WrapcellPass : Pass {
 		size_t argidx;
 		for (argidx = 1; argidx < args.size(); argidx++) {
 			if (args[argidx] == "-setattr" && argidx+1 < args.size()) {
-				attributes.emplace_back(d->twines().add(RTLIL::escape_id(args[++argidx])), "");
+				IdString id = d->twines().add(RTLIL::escape_id(args[++argidx]));
+				attributes.emplace_back(id, "");
 			} else if (args[argidx] == "-formatattr" && argidx+2 < args.size()) {
 				IdString id = d->twines().add(RTLIL::escape_id(args[++argidx]));
 				attributes.emplace_back(id, args[++argidx]);
