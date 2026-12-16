@@ -4,6 +4,7 @@
 #include <sstream>
 
 #include "kernel/register.h"
+#include "kernel/attributes/import_export.h"
 #include "kernel/rtlil.h"
 #include "backends/rtlil/rtlil_backend.h"
 
@@ -73,10 +74,10 @@ protected:
 		Pass::call(&design, "hierarchy -top sub -chparam W 3");
 		RTLIL::Module *top = design.top_module();
 		ASSERT_NE(top, nullptr);
-		EXPECT_TRUE(top->attributes.count(design.twines().find("\\frontend_test_mod")));
+		EXPECT_TRUE(AttrExport::one(top, design.twines().find("\\frontend_test_mod")).has_value());
 		RTLIL::Wire *t = top->wire(design.twines().find("\\t"));
 		ASSERT_NE(t, nullptr);
-		EXPECT_TRUE(t->attributes.count(design.twines().find("\\frontend_test_wire")));
+		EXPECT_TRUE(AttrExport::one(t, design.twines().find("\\frontend_test_wire")).has_value());
 	}
 };
 
