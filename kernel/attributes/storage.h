@@ -17,7 +17,7 @@ namespace RTLIL {
 			id(name) // Accepts only constant names like ID::keep; for a name held in a variable, use import_attribute or export_attribute.
 		{
 			if (is_specialized_attribute(id))
-				attribute_not_stored_in_dictionary(); // Use src() and set_src(), or import_attribute and export_attribute.
+				attribute_not_stored_in_dictionary(); // Use get_src() and set_src(), or import_attribute and export_attribute.
 		}
 
 		template<RuntimeAttributeName Name>
