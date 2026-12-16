@@ -201,6 +201,9 @@ void merge_operators(RTLIL::Module *module, RTLIL::Cell *mux, const std::vector<
 			operand = ExtSigSpec(module->Neg(NEW_ID, operand.sig, operand.is_signed, ports[i].op->attributes.get_src()));
 	}
 
+	for (const auto &p : ports)
+		AttrTransfer::absorb(shared_op, p.op);
+
 	for (const auto& p : ports) {
 		auto op = p.op;
 		if (op == shared_op)

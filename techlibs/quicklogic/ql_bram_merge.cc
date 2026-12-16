@@ -155,10 +155,8 @@ struct QlBramMergeWorker {
 			else
 				log_error("Can't find port %s on cell %s!\n", PooledName(module, it.first).unescape(), bram2);
 		}
-		merged->attributes = bram1->attributes;
-		for (auto attr: bram2->attributes)
-			if (!merged->has_attribute(attr.first))
-				merged->attributes.insert(attr);
+		AttrTransfer::copy(merged, bram1);
+		AttrTransfer::absorb(merged, bram2);
 
 		// Remove the old cells
 		module->remove(bram1);

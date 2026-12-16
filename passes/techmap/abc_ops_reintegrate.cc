@@ -478,7 +478,10 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 						}
 					}
 				}
-				cell->add_strpool_attribute(ID::src, src_pool);
+				std::vector<SrcRef> srcs{cell->attributes.get_src()};
+				for (auto &src : src_pool)
+					srcs.push_back(design->srcs().add_parsed(src));
+				cell->attributes.set_src(design->srcs().merge(std::span<const SrcRef>{srcs}));
 			}
 			cell->attributes.erase(ID::abc9_src);
 
