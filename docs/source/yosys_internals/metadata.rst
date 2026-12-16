@@ -1,30 +1,163 @@
-Interned metadata
------------------
+.. _sec:attributes:
 
-Design
-~~~~~~
+Attributes
+----------
 
-Some attribute values are set on nearly every object and repeat across the
-design. Storing them as ``Const`` strings in each object's ``attributes``
-dictionary duplicates them many times over, and every merge of two objects
-builds a new, longer string. Such attributes are instead interned per
-``Design`` and stored outside the ``attributes`` dictionary, behind a small
-handle. So far the only one is ``src``. Commands and frontends that take
-attribute names from users or files, such as `select`, `setattr`, the Tcl
-attribute commands and the JSON frontend, set, remove and read attributes by
-name with ``import_attribute``, ``remove_attribute`` and
-``ExportedAttributes`` from ``kernel/attributes/import_export.h``, which route
-such names to the design.
+Attributes are a mechanism of Verilog and similar languages
+to provide various kinds of information from the user
+to EDA tools like Yosys. Yosys then "knows" some of them,
+and does its best to keep the rest untouched.
+See :doc:`/using_yosys/verilog` for the list of known attributes.
+
+.. Among the attributes Yosys understands, some kinds are worth telling apart
+.. by what is lost when one is discarded:
+
+.. - *Semantic attributes* are part of what the design means. Discarding one
+..   changes the function a module implements. Examples are ``init``,
+..   ``anyseq``, ``full_case`` and ``parallel_case``.
+.. - *Optimization attributes* can change the
+..   quality of the result, for example the area of a synthesized chip,
+..   but don't directly control module function so dropping them can't
+..   make the synthesized result logically incorrect.
+..   An example is ``keep``.
+.. - *Debug attributes* exist only to be helpful. Losing them might be
+..   disappointing and break scripts that expect it not to happen, but their
+..   presence, absence or value is never going to affect correctness or quality.
+..   Examples are ``src``, ``hdlname`` and ``scopename``.
+
+Generally attributes are internally implemented as integer or string constants,
+but some have a special implementation that makes it
+easier and more efficient for Yosys to work with.
+We call these attributes "specialized", as opposed to "plain".
+Specialized attributes are interned per ``Design`` and stored in
+``AttrObject::attributes`` outside its dictionary. So far the only one is
+``src``, see :ref:`sec:specialized_attributes`.
+
+Access by constant name
+^^^^^^^^^^^^^^^^^^^^^^^
+
+``at``, ``[]``, ``emplace``, ``erase`` and the ``get_`` and ``set_`` methods of
+``AttrObject::attributes`` handle only plain attributes. They take constant
+names, which are checked during compilation:
+
+.. code-block:: cpp
+
+   cell->attributes.set_bool(ID::keep);
+
+A name only known at runtime could turn out to be a specialized attribute, so
+passing a runtime-known IdString is deprecated, and asserts that it isn't specialized.
+``has`` is the exception: it takes any name, ``src`` included.
+
+``count``, ``find``, ``empty``, ``size`` and iteration are legacy and only see
+plain attributes.
+
+Import and export
+^^^^^^^^^^^^^^^^^
+
+The functions in ``kernel/attributes/import_export.h`` take any attribute name
+and represent values as ``Const``. These are used in frontends and backends
+where conversion to/from ``Const`` is needed. Otherwise, specialized attributes
+should be constructed with specialized methods, see :ref:`sec:specialized_attributes`.
+
+.. code-block:: cpp
+
+   AttrImport::one(cell, name, value);
+   AttrImport::remove(cell, name);
+   std::optional<RTLIL::Const> value = AttrExport::one(cell, name);
+
+   for (auto &[name, value] : AttrExport::all(cell))
+   	write_parameter(name, value);
+
+``AttrImport::all`` replaces all attributes of an object with a dictionary.
+
+These functions and those of ``AttrTransfer`` find the design through the module
+that owns each object. An object without a ``module`` member, such as a memory
+port, is passed together with its module:
+
+.. code-block:: cpp
+
+   AttrImport::one({module, &port}, name, value);
+
+Attribute transfer
+^^^^^^^^^^^^^^^^^^
+
+Passes set an object's attributes from another object with one of four
+operations. If an object replaces another, or is built from
+that object alone:
+
+.. code-block:: cpp
+
+   AttrTransfer::copy(new_obj, old_obj);
+
+An object that another one is merged into absorbs its attributes:
+
+.. code-block:: cpp
+   :caption: Absorbing attributes in `opt_merge`
+   :name: srcpool_merge
+
+   AttrTransfer::absorb(keep_cell, remove_cell);
+   module->remove(remove_cell);
+
+An object that covers only some bits of another slices its
+attributes, such as a wire that a pass like `splitnets` could make
+from the lowest two bits of another:
+
+.. code-block:: cpp
+
+   AttrTransfer::slice(new_wire, wire, {0, 1});
+
+An object that takes the place of another object, but keeps its own attributes,
+copies missing attributes from the other object.
+To do this, for example in `techmap`, a cell named ``_TECHMAP_REPLACE_``
+does this:
+
+.. code-block:: cpp
+
+   AttrTransfer::fill(new_cell, replaced_cell);
+
+What the target gets from the source depends on the attribute and operation:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Attribute
+     - Copy
+     - Absorb
+     - Slice
+     - Fill
+   * - ``src``
+     - copied
+     - merged
+     - copied
+     - copied if the target has none
+   * - plain
+     - replaces the target's
+     - not copied
+     - not copied
+     - copied unless the target has them
+
+``AttrTransfer::copy_specialized``, ``absorb_specialized``, ``slice_specialized`` and
+``fill_specialized`` work on specialized attributes only.
+
+All of them are declared in ``kernel/attributes/transfer.h``. They re-intern the
+specialized attributes when the two objects belong to different designs.
+
+.. _sec:specialized_attributes:
+
+Specialized attributes
+----------------------
+
+Source location interning
+^^^^^^^^^^^^^^^^^^^^^^^^^
 
 A ``src`` value is a set of source locations. Each location is an
 ``IdString`` in the design's ``TwinePool``: the file name is a root twine and
 ``:<line>.<column>-<line>.<column>`` is a suffix on it, so a file name is
-stored once no matter how many locations point into it. A set is a
-``SrcSet``, a sorted and deduplicated vector of such twines, interned in a
-per-``Design`` ``SrcPool``. Like ``TwinePool``, ``SrcPool`` inherits from
-``HashConsPool``, so equal sets are stored once.
+stored once no matter how many locations point into it.
+``SrcSet`` is a sorted and deduplicated vector of such twines, interned in a
+per-``Design`` ``SrcPool``.
 
-A frontend that knows the file, line and column of a location builds it with
+A frontend that knows the file, line, and column of a location builds it with
 ``SrcPool::file`` and ``SrcPool::location`` and interns one or more such
 locations as a set with ``SrcPool::add``.
 
@@ -34,117 +167,46 @@ each location at its last ``:`` into the file name and the suffix. A location
 without such a colon becomes a single root twine. As with the old attribute,
 a file name containing ``|`` can't be distinguished from multiple locations.
 
-Every ``AttrObject`` holds a 32-bit ``SrcRef`` index into that pool, or
+``AttrObject::attributes`` holds a 32-bit ``SrcRef`` index into that pool, or
 ``SrcRef::Null`` when it has no source location.
 
-Passes move specialized attributes between objects with one of three
-operations. An object that replaces another takes over its specialized
-attributes and becomes the sole carrier of its identity:
+When a pass builds a new object out of several others, it merges their source
+locations, as `share` does:
 
 .. code-block:: cpp
 
-   transfer_specialized(new_obj, old_obj);
-
-An object that takes in others without replacing them absorbs their
-specialized attributes as a non-unique use, as the cell that `opt_merge` keeps
-absorbs its removed twin:
-
-.. code-block:: cpp
-   :caption: Absorbing specialized attributes in `opt_merge`
-   :name: srcpool_merge
-
-   absorb_specialized(keep_cell, remove_cell);
-   module->remove(remove_cell);
-
-An object that replaces some bits of another slices its specialized
-attributes, such as a gate directly driving output bit ``i`` of a cell:
-
-.. code-block:: cpp
-
-   slice_specialized(gate, cell, {i});
-
-For ``src``, a transfer copies the source's locations and absorbing adds them
-to the target's. Slicing copies them like a transfer.
-
-Each of these has an ``_attributes`` form that also handles the plain
-attributes. ``transfer_attributes`` replaces the target's plain attributes with
-the source's, ``absorb_attributes`` adds the ones the target doesn't have, and
-``slice_attributes`` does every slicing transfer, which so far is only the one
-of the specialized attributes. `simplemap` calls
-``slice_attributes(gate, cell, {i})``.
-
-All of them are declared in ``kernel/attributes/transfer.h``. They find the
-pools through the module that owns each object, and re-intern the specialized
-attributes when the two objects belong to different designs. Objects with a
-``module`` member, such as cells, ``Mem`` and ``FfData``, are passed as they
-are. An object without one, such as a memory port, is passed together with its
-module:
-
-.. code-block:: cpp
-
-   transfer_attributes(port.cell, {module, &port});
-
-When a pass builds a new object out of others, it merges their handles
-instead, as `share` does:
-
-.. code-block:: cpp
-
-   supercell->set_src(module->srcs().merge(c1->src(), c2->src()));
-
-Merging is cheap and avoids touching any underlying strings. Location sets
-are joined with ``|`` in file, line and column order when rendered as a
-string, such as on export.
-
-The integer behind a ``SrcRef`` depends on allocation order, so it must never
-decide synthesis results. ``SrcRef`` therefore has no ordering, no hash and no
-public accessor for its integer: it can't be a key of a ``dict`` or ``pool`` or
-be sorted. ``SrcPool::Marks`` is a deduplicating set of ``SrcRef``\ s that
-iterates in insertion order, for the few places that need it.
-
-Sets are garbage collected in `opt_clean`. Like an ``IdString``, a ``SrcRef`` held outside
-the design is not a root, so it must not be kept across passes. A ``SrcRef``
-used with the wrong design or after its set was collected is caught by the
-checks described in :doc:`provenance`.
+   supercell->attributes.set_src(module->srcs().merge(c1->attributes.get_src(), c2->attributes.get_src()));
 
 Migration from ``src`` attributes
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---------------------------------
 
-C++ core change
-^^^^^^^^^^^^^^^
+Rewrites
+^^^^^^^^
 
-``src`` is not in ``attributes`` anymore. The ``AttrObject`` attribute
-methods, such as ``has_attribute``, ``get_bool_attribute`` and
-``get_string_attribute``, assert when given ``ID::src``. Read and write the
-handle instead:
-
-.. code-block:: diff
-
-   -cell->attributes[ID::src] = "top.v:3.5-3.9";
-   +cell->set_src(design->srcs().add_parsed("top.v:3.5-3.9"));
+Conceptually, only frontends should create entirely new source locations,
+and only backends and logging should read their values.
+"Middle-end" passes shouldn't build or parse locations at all.
+In their local or global rewrites, they should use the appropriate
+transfer mechanism as documented above. For example:
 
 .. code-block:: diff
 
    -new_cell->set_src_attribute(cell->get_src_attribute());
-   +transfer_specialized(new_cell, cell);
+   +AttrTransfer::copy(new_cell, cell);
 
 .. code-block:: diff
 
    -cell->add_strpool_attribute(ID::src, other->get_strpool_attribute(ID::src));
-   +absorb_specialized(cell, other);
+   +AttrTransfer::absorb(cell, other);
 
 ``set_src_attribute()``, ``get_src_attribute()``, ``set_strpool_attribute()``
-and ``add_strpool_attribute()`` are gone. To set a location from a string,
-intern it. To get it as a string, render it with the pool:
-
-.. code-block:: diff
-
-   -cell->set_src_attribute(src);
-   +cell->set_src(design->srcs().add_parsed(src));
+and ``add_strpool_attribute()`` are gone. To get a location as a string, such as
+for a log message, render it with the pool:
 
 .. code-block:: diff
 
    -std::string src = cell->get_src_attribute();
-   +std::string src = cell->srcs().str(cell->src());
+   +std::string src = cell->srcs().str(cell->attributes.get_src());
 
 ``SrcPool::locations`` returns the location twines of a set, in storage order
 rather than the sorted order of ``SrcPool::str``:
@@ -152,7 +214,7 @@ rather than the sorted order of ``SrcPool::str``:
 .. code-block:: diff
 
    -for (auto &s : cell->get_strpool_attribute(ID::src))
-   +for (IdString loc : cell->srcs().locations(cell->src()))
+   +for (IdString loc : cell->srcs().locations(cell->attributes.get_src()))
    +	std::string s = cell->twines().str(loc);
 
 To test for a location, use ``has_src``:
@@ -160,14 +222,14 @@ To test for a location, use ``has_src``:
 .. code-block:: diff
 
    -if (cell->has_attribute(ID::src))
-   +if (cell->has_src())
+   +if (cell->attributes.has_src())
 
 The cell-creating ``Module`` helpers take a ``SrcRef`` instead of a string:
 
 .. code-block:: diff
 
    -module->addAnd(NEW_ID, a, b, y, false, cell->get_src_attribute());
-   +module->addAnd(NEW_ID, a, b, y, false, cell->src());
+   +module->addAnd(NEW_ID, a, b, y, false, cell->attributes.get_src());
 
 ``Module::addCell(name, other)``, ``addMemory(name, other)``,
 ``addProcess(name, other)`` and ``Module::clone`` copy the source location
@@ -191,48 +253,72 @@ are constructed with it, and ``clone`` takes the module of the copy:
    -RTLIL::SwitchRule *sw = other_sw->clone();
    +RTLIL::SwitchRule *sw = other_sw->clone(module);
 
+The attribute methods of ``AttrObject`` continue to work but are
+moved into ``attributes`` for nicer code:
+
+.. code-block:: diff
+
+   -if (cell->get_bool_attribute(ID::keep))
+   +if (cell->attributes.get_bool(ID::keep))
+
+Names only known at runtime and whole dictionaries need import, export or
+transfer:
+
+.. code-block:: diff
+
+   -cell->attributes[name] = value;
+   +AttrImport::one(cell, name, value);
+
+   -cell->attributes.erase(name);
+   +AttrImport::remove(cell, name);
+
+   -if (cell->has_attribute(name))
+   +if (cell->attributes.has(name))
+
+   -cell->attributes = dictionary;
+   +AttrImport::all(cell, dictionary);
+
+   -new_cell->attributes = cell->attributes;
+   +AttrTransfer::copy(new_cell, cell);
+
 A ``SrcRef`` is valid only in its own ``Design``. ``Module::clone(Design *)`` and
-the operations above re-intern source locations into the target design; for a
+``AttrTransfer`` re-intern source locations into the target design; for a
 bare handle, use ``SrcPool::copy_from``:
 
 .. code-block:: cpp
 
-   auto old_src = thing->src();
+   auto old_src = thing->attributes.get_src();
    auto new_src = dst_design->srcs().copy_from(src_design->srcs(), old_src);
-   dst->set_src(new_src);
+   dst->attributes.set_src(new_src);
 
 Python helpers
 ^^^^^^^^^^^^^^
 
 ``pyosys`` exposes ``SrcRef`` as an opaque handle: ``SrcRef()`` and
 ``SrcRef.Null`` are the null handle, handles compare with ``==`` and can't be
-hashed. ``src()``, ``set_src()`` and ``has_src()`` are available on every
-object that has attributes. ``srcs()`` on ``Design``, ``Module``, ``Wire``,
-``Memory``, ``Cell`` and ``Process`` returns the design's pool, which offers
-``add_parsed``, ``merge``, ``str`` and ``locations``, which returns the
-locations of a set as a list of strings. Python has no structured
-way to build locations yet, so locations are created from strings with
-``add_parsed``.
+hashed. ``attributes`` of every object has the same methods as in C++, such as
+``has``, ``get_bool`` and ``get_src()``. ``srcs()`` on ``Design``, ``Module``,
+``Wire``, ``Memory``, ``Cell``, ``Process``, ``CaseRule`` and ``SwitchRule``
+returns the design's pool. It offers ``add_parsed``, ``merge``, ``str`` and
+``locations``, and ``locations`` returns the locations of a set as a list of
+strings. Python has no structured way to build locations yet, so locations are
+set from strings, by attribute name.
 
 .. code-block:: diff
 
-   -cell->set_src_attribute("top.v:3.5-3.9")
-   +cell->set_src(cell->srcs().add_parsed("top.v:3.5-3.9"))
+   -cell.set_src_attribute("top.v:3.5-3.9")
+   +cell.attributes.set_string("\\src", "top.v:3.5-3.9")
 
 .. code-block:: diff
 
-   -src = cell->get_src_attribute()
-   +src = cell->srcs().str(cell->src())
+   -src = cell.get_src_attribute()
+   +src = cell.srcs().str(cell.attributes.get_src())
 
 .. code-block:: diff
 
-   -module.addAnd("\\and", a, b, y, src=cell->get_src_attribute())
-   +module.addAnd("\\and", a, b, y, src=cell->src())
+   -module.addAnd("\\and", a, b, y, src=cell.get_src_attribute())
+   +module.addAnd("\\and", a, b, y, src=cell.attributes.get_src())
 
-Within one design, ``target.set_src(source.src())`` transfers the locations of
-``source`` and ``target.set_src(target.srcs().merge(target.src(), source.src()))``
-absorbs them.
-``CaseRule`` and ``SwitchRule`` take their module as constructor argument.
 
 RTLIL
 ^^^^^
@@ -256,3 +342,18 @@ into a ``srcs`` section of the ``metadata`` block, with one ``set <set> <twine>.
 `read_rtlil` still accepts plain location strings, so older RTLIL files can
 be read in. :yoscrypt:`write_rtlil -readable` writes plain strings for older Yosys
 versions.
+
+
+Implementation details
+----------------------
+
+The integer behind a ``SrcRef`` depends on allocation order, so it must never
+decide synthesis results. ``SrcRef`` therefore has no ordering, no hash and no
+public accessor for its integer: it can't be a key of a ``dict`` or ``pool`` or
+be sorted. ``SrcPool::Marks`` is a deduplicating set of ``SrcRef``\ s that
+iterates in insertion order, for the few places that need it.
+
+Sets are garbage collected in `opt_clean`. Like an ``IdString``, a ``SrcRef`` held outside
+the design is not a root, so it must not be kept across passes. A ``SrcRef``
+used with the wrong design or after its set was collected is caught by the
+checks described in :doc:`provenance`.
