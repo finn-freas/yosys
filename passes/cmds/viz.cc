@@ -18,6 +18,7 @@
  */
 
 #include "kernel/yosys.h"
+#include "kernel/attributes/import_export.h"
 #include "kernel/sigtools.h"
 #include "kernel/log_help.h"
 
@@ -705,13 +706,13 @@ struct VizWorker
 	{
 		IdString vg_id = module->twines().add("\\vg");
 		for (auto c : module->cells())
-			c->attributes.erase(vg_id);
+			AttrImport::remove(c, vg_id);
 		for (auto g : graph.nodes) {
 			for (auto ref : g->names()) {
 				auto w = module->wire(ref);
 				auto c = module->cell(ref);
-				if (w) w->attributes[vg_id] = g->index;
-				if (c) c->attributes[vg_id] = g->index;
+				if (w) AttrImport::one(w, vg_id, g->index);
+				if (c) AttrImport::one(c, vg_id, g->index);
 			}
 		}
 	}

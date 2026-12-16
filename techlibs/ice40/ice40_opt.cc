@@ -18,6 +18,7 @@
  */
 
 #include "kernel/yosys.h"
+#include "kernel/attributes/import_export.h"
 #include "kernel/sigtools.h"
 #include "passes/techmap/simplemap.h"
 #include <stdlib.h>

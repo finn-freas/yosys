@@ -17,6 +17,7 @@
  *
  */
 
+#include "kernel/attributes/transfer.h"
 #include "kernel/mem.h"
 #include "kernel/ff.h"
 
@@ -126,7 +127,7 @@ void Mem::emit() {
 			cell = module->addCell(memid, ID($mem_v2));
 		}
 		cell->type = ID($mem_v2);
-		cell->attributes = attributes;
+		AttrTransfer::copy(cell, this);
 		cell->parameters[ID::MEMID] = Const(memid.str());
 		cell->parameters[ID::WIDTH] = Const(width);
 		cell->parameters[ID::OFFSET] = Const(start_offset);
@@ -154,9 +155,7 @@ void Mem::emit() {
 		Const::Builder rd_srst_value_builder;
 		Const::Builder rd_init_value_builder;
 		for (auto &port : rd_ports) {
-			for (auto attr: port.attributes)
-				if (!cell->has_attribute(attr.first))
-					cell->attributes.insert(attr);
+			AttrTransfer::fill(cell, {module, &port});
 			if (port.cell) {
 				module->remove(port.cell);
 				port.cell = nullptr;
@@ -232,9 +231,7 @@ void Mem::emit() {
 		Const::Builder wr_clk_polarity_builder;
 		Const::Builder wr_priority_mask_builder;
 		for (auto &port : wr_ports) {
-			for (auto attr: port.attributes)
-				if (!cell->has_attribute(attr.first))
-					cell->attributes.insert(attr);
+			AttrTransfer::fill(cell, {module, &port});
 			if (port.cell) {
 				module->remove(port.cell);
 				port.cell = nullptr;
@@ -275,9 +272,7 @@ void Mem::emit() {
 		cell->setPort(ID::WR_ADDR, wr_addr);
 		cell->setPort(ID::WR_DATA, wr_data);
 		for (auto &init : inits) {
-			for (auto attr: init.attributes)
-				if (!cell->has_attribute(attr.first))
-					cell->attributes.insert(attr);
+			AttrTransfer::fill(cell, {module, &init});
 			if (init.cell) {
 				module->remove(init.cell);
 				init.cell = nullptr;
@@ -297,12 +292,12 @@ void Mem::emit() {
 		mem->width = width;
 		mem->start_offset = start_offset;
 		mem->size = size;
-		mem->attributes = attributes;
+		AttrTransfer::copy(mem, this);
 		for (auto &port : rd_ports) {
 			if (!port.cell)
 				port.cell = module->addCell(NEW_ID, ID($memrd_v2));
 			port.cell->type = ID($memrd_v2);
-			port.cell->attributes = port.attributes;
+			AttrTransfer::copy(port.cell, {module, &port});
 			port.cell->parameters[ID::MEMID] = memid.str();
 			port.cell->parameters[ID::ABITS] = GetSize(port.addr);
 			port.cell->parameters[ID::WIDTH] = width << port.wide_log2;
@@ -327,7 +322,7 @@ void Mem::emit() {
 			if (!port.cell)
 				port.cell = module->addCell(NEW_ID, ID($memwr_v2));
 			port.cell->type = ID($memwr_v2);
-			port.cell->attributes = port.attributes;
+			AttrTransfer::copy(port.cell, {module, &port});
 			if (port.cell->parameters.count(ID::PRIORITY))
 				port.cell->parameters.erase(ID::PRIORITY);
 			port.cell->parameters[ID::MEMID] = memid.str();
@@ -352,7 +347,7 @@ void Mem::emit() {
 					init.cell->unsetPort(ID::EN);
 				init.cell->type = v2 ? ID($meminit_v2) : ID($meminit);
 			}
-			init.cell->attributes = init.attributes;
+			AttrTransfer::copy(init.cell, {module, &init});
 			init.cell->parameters[ID::MEMID] = memid.str();
 			init.cell->parameters[ID::ABITS] = GetSize(init.addr);
 			init.cell->parameters[ID::WIDTH] = width;
@@ -563,7 +558,7 @@ namespace {
 		Mem res(module, mem->name, mem->width, mem->start_offset, mem->size);
 		res.packed = false;
 		res.mem = mem;
-		res.attributes = mem->attributes;
+		AttrTransfer::copy(&res, mem);
 		std::vector<bool> rd_transparent;
 		std::vector<int> wr_portid;
 		if (index.rd_ports.count(memid)) {
@@ -571,7 +566,7 @@ namespace {
 				MemRd mrd;
 				bool is_compat = cell->type == ID($memrd);
 				mrd.cell = cell;
-				mrd.attributes = cell->attributes;
+				AttrTransfer::copy({module, &mrd}, cell);
 				mrd.clk_enable = cell->parameters.at(ID::CLK_ENABLE).as_bool();
 				mrd.clk_polarity = cell->parameters.at(ID::CLK_POLARITY).as_bool();
 				mrd.clk = cell->getPort(ID::CLK);
@@ -615,7 +610,7 @@ namespace {
 				MemWr mwr;
 				bool is_compat = cell->type == ID($memwr);
 				mwr.cell = cell;
-				mwr.attributes = cell->attributes;
+				AttrTransfer::copy({module, &mwr}, cell);
 				mwr.clk_enable = cell->parameters.at(ID::CLK_ENABLE).as_bool();
 				mwr.clk_polarity = cell->parameters.at(ID::CLK_POLARITY).as_bool();
 				mwr.clk = cell->getPort(ID::CLK);
@@ -659,7 +654,7 @@ namespace {
 			for (auto cell : index.inits.at(memid)) {
 				MemInit init;
 				init.cell = cell;
-				init.attributes = cell->attributes;
+				AttrTransfer::copy({module, &init}, cell);
 				auto addr = cell->getPort(ID::ADDR);
 				auto data = cell->getPort(ID::DATA);
 				if (!addr.is_fully_const())
@@ -725,7 +720,7 @@ namespace {
 		int abits = cell->parameters.at(ID::ABITS).as_int();
 		res.packed = true;
 		res.cell = cell;
-		res.attributes = cell->attributes;
+		AttrTransfer::copy(&res, cell);
 		Const &init = cell->parameters.at(ID::INIT);
 		if (!init.is_fully_undef()) {
 			int pos = 0;

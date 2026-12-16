@@ -163,7 +163,7 @@ struct PeepoptShiftadd : MatchPattern<PeepoptShiftadd, PeepoptShiftaddMatch>
 		log_assert(!(m.offset>0 && m.var_signed));
 
 		SigSpec old_a = port(m.shift, ID::A); // data
-		std::string location = m.shift->get_src_attribute();
+		std::string location = m.shift->srcs().str(m.shift->attributes.get_src());
 
 		if(shiftadd_max_ratio>0 && m.offset<0 && -m.offset*shiftadd_max_ratio > old_a.size()) {
 			log_warning("at %s: candiate for shiftadd optimization (shifting '%s' by '%s - %d' bits) "

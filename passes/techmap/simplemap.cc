@@ -18,6 +18,7 @@
  */
 
 #include "simplemap.h"
+#include "kernel/attributes/transfer.h"
 #include "kernel/sigtools.h"
 #include "kernel/ff.h"
 #include <stdlib.h>

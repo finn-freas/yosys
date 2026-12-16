@@ -17,6 +17,7 @@
  *
  */
 
+#include "kernel/attributes/import_export.h"
 #include "kernel/register.h"
 #include "kernel/rtlil.h"
 #include "kernel/log.h"
@@ -35,15 +36,30 @@ struct setunset_t
 	setunset_t(std::string set_name, std::string set_value) : name(RTLIL::escape_id(set_name)), value(parse_const_arg(set_value)), unset(false) { }
 };
 
+static void do_setunset(RTLIL::Design *design, dict<IdString, RTLIL::Const> &attrs, const setunset_t &item)
+{
+	if (item.unset) {
+		IdString name = design->twines().find(item.name);
+		if (name != IdString::Null)
+			attrs.erase(name);
+	} else
+		attrs[design->twines().add(item.name)] = item.value;
+}
+
 static void do_setunset(RTLIL::Design *design, dict<IdString, RTLIL::Const> &attrs, const std::vector<setunset_t> &list)
 {
 	for (auto &item : list)
-		if (item.unset) {
-			IdString name = design->twines().find(item.name);
-			if (name != IdString::Null)
-				attrs.erase(name);
-		} else
-			attrs[design->twines().add(item.name)] = item.value;
+		do_setunset(design, attrs, item);
+}
+
+static void do_setunset(RTLIL::Design *design, AttrTarget target, const std::vector<setunset_t> &list)
+{
+	for (auto &item : list) {
+		if (!item.unset)
+			AttrImport::one(target, design->twines().add(item.name), item.value);
+		else if (IdString id = design->twines().find(item.name); id != IdString::Null)
+			AttrImport::remove(target, id);
+	}
 }
 
 struct SetattrPass : public Pass {
@@ -92,12 +108,12 @@ struct SetattrPass : public Pass {
 		{
 			if (flag_mod) {
 				if (module->is_selected_whole())
-					do_setunset(design, module->attributes, setunset_list);
+					do_setunset(design, module, setunset_list);
 				continue;
 			}
 
 			for (auto memb : module->selected_members())
-				do_setunset(design, memb.obj->attributes, setunset_list);
+				do_setunset(design, {module, memb.obj}, setunset_list);
 		}
 	}
 } SetattrPass;
@@ -129,7 +145,7 @@ struct WbflipPass : public Pass {
 		extra_args(args, argidx, design);
 
 		for (auto *module : design->selected_modules(RTLIL::SELECT_ALL, RTLIL::SB_EXCL_BB_ONLY))
-			module->set_bool_attribute(ID::whitebox, !module->get_bool_attribute(ID::whitebox));
+			module->attributes.set_bool(ID::whitebox, !module->attributes.get_bool(ID::whitebox));
 	}
 } WbflipPass;
 

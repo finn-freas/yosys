@@ -17,6 +17,7 @@
  *
  */
 
+#include "kernel/attributes/transfer.h"
 #include "kernel/register.h"
 #include "kernel/ffinit.h"
 #include "kernel/sigtools.h"

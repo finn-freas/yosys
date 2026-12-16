@@ -18,6 +18,7 @@
  */
 
 #include "kernel/yosys.h"
+#include "kernel/attributes/transfer.h"
 #include "kernel/qcsat.h"
 #include "kernel/sigtools.h"
 #include "kernel/modtools.h"
@@ -78,7 +79,7 @@ struct ShareWorker
 		queue_bits.insert(modwalker.signal_outputs.begin(), modwalker.signal_outputs.end());
 
 		for (auto wire : module->wires())
-			if (wire->get_bool_attribute(ID::keep))
+			if (wire->attributes.get_bool(ID::keep))
 				for (auto bit : modwalker.sigmap(wire))
 					queue_bits.insert(bit);
 

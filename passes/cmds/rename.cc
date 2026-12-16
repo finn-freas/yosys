@@ -145,7 +145,7 @@ static bool rename_witness(RTLIL::Design *design, dict<RTLIL::Module *, int> &ca
 					if ((c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '_')
 						c = '_';
 				auto new_id = module->uniquify("\\_witness_." + name);
-				cell->set_hdlname_attribute({ "_witness_", strstr(module->twines().str(new_id).c_str(), ".") + 1 });
+				cell->attributes.set_hdlname({ "_witness_", strstr(module->twines().str(new_id).c_str(), ".") + 1 });
 				renames.emplace_back(cell, new_id);
 			}
 		}
@@ -155,7 +155,7 @@ static bool rename_witness(RTLIL::Design *design, dict<RTLIL::Module *, int> &ca
 			IdString QY;
 			bool clk2fflogic = false;
 			if (cell->type == ID($anyinit))
-				QY = (clk2fflogic = cell->get_bool_attribute(ID(clk2fflogic))) ? ID::D : ID::Q;
+				QY = (clk2fflogic = cell->attributes.get_bool(ID(clk2fflogic))) ? ID::D : ID::Q;
 			else
 				QY = ID::Y;
 			auto sig_out = cell->getPort(QY);
@@ -168,7 +168,7 @@ static bool rename_witness(RTLIL::Design *design, dict<RTLIL::Module *, int> &ca
 							c = '_';
 					auto new_id = module->uniquify("\\_witness_." + name);
 					auto new_wire = module->addWire(new_id, GetSize(sig_out));
-					new_wire->set_hdlname_attribute({ "_witness_", strstr(module->twines().str(new_id).c_str(), ".") + 1 });
+					new_wire->attributes.set_hdlname({ "_witness_", strstr(module->twines().str(new_id).c_str(), ".") + 1 });
 					if (clk2fflogic)
 						module->connect({new_wire, sig_out});
 					else
@@ -190,7 +190,7 @@ static bool rename_witness(RTLIL::Design *design, dict<RTLIL::Module *, int> &ca
 					c = '_';
 			auto new_id = module->uniquify("\\_witness_." + name);
 			renames.emplace_back(cell, new_id);
-			cell->set_hdlname_attribute({ "_witness_", strstr(module->twines().str(new_id).c_str(), ".") + 1 });
+			cell->attributes.set_hdlname({ "_witness_", strstr(module->twines().str(new_id).c_str(), ".") + 1 });
 		}
 	}
 	for (auto rename : renames) {
@@ -396,11 +396,11 @@ struct RenamePass : public Pass {
 
 				for (auto wire : module->selected_wires())
 					if (!wire->name.isPublic())
-						new_wire_names.emplace(wire, module->uniquify(derive_name_from_src(module, wire->get_src_attribute(), counter++)));
+						new_wire_names.emplace(wire, module->uniquify(derive_name_from_src(module, wire->srcs().str(wire->attributes.get_src()), counter++)));
 
 				for (auto cell : module->selected_cells())
 					if (!cell->name.isPublic())
-						new_cell_names.emplace(cell, module->uniquify(derive_name_from_src(module, cell->get_src_attribute(), counter++)));
+						new_cell_names.emplace(cell, module->uniquify(derive_name_from_src(module, cell->srcs().str(cell->attributes.get_src()), counter++)));
 
 				for (auto &it : new_wire_names)
 					module->rename(it.first, it.second);

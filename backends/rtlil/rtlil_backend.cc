@@ -24,6 +24,7 @@
 
 #include "rtlil_backend.h"
 #include "kernel/yosys.h"
+#include "kernel/attributes/import_export.h"
 #include "kernel/utils.h"
 #include <errno.h>
 #include <iterator>
@@ -394,7 +395,7 @@ void RTLIL_BACKEND::dump_proc_switch(std::ostream &f, std::string indent, const 
 	f << stringf("%s" "end\n", indent);
 }
 
-void RTLIL_BACKEND::dump_proc_sync(std::ostream &f, std::string indent, const RTLIL::SyncRule *sy, const RTLIL::Design *design, DumpMode mode)
+void RTLIL_BACKEND::dump_proc_sync(std::ostream &f, std::string indent, const RTLIL::SyncRule *sy, const RTLIL::Module *module, const RTLIL::Design *design, DumpMode mode)
 {
 	f << stringf("%s" "sync ", indent);
 	switch (sy->type) {
@@ -421,7 +422,7 @@ void RTLIL_BACKEND::dump_proc_sync(std::ostream &f, std::string indent, const RT
 	}
 
 	for (auto &it: sy->mem_write_actions) {
-		dump_attributes(f, indent, &it, design, mode);
+		dump_attributes(f, indent, {module, &it}, design, mode);
 		f << stringf("%s  memwr %s ", indent, twine_ref(design, it.memid, mode));
 		dump_sigspec(f, it.address, true, mode);
 		f << stringf(" ");
@@ -441,7 +442,7 @@ void RTLIL_BACKEND::dump_proc(std::ostream &f, std::string indent, const RTLIL::
 	f << twine_ref(design, proc->name, mode) << twine_cmt(design, proc->name, mode) << "\n";
 	dump_proc_case_body(f, indent + "  ", &proc->root_case, design, mode);
 	for (auto* sync : proc->syncs)
-		dump_proc_sync(f, indent + "  ", sync, design, mode);
+		dump_proc_sync(f, indent + "  ", sync, proc->module, design, mode);
 	f << stringf("%s" "end\n", indent);
 }
 

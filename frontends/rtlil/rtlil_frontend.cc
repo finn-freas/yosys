@@ -21,6 +21,7 @@
  *
  */
 
+#include "kernel/attributes/import_export.h"
 #include "kernel/register.h"
 #include "kernel/log.h"
 #include "kernel/rtlil.h"
@@ -451,20 +452,20 @@ struct RTLILFrontendWorker {
 			if (!flag_overwrite && (flag_lib || (attrbuf.count(ID::blackbox) && attrbuf.at(ID::blackbox).as_bool()))) {
 				log("Ignoring blackbox re-definition of module %s.\n", design->twines().str(module_name));
 				delete_current_module = true;
-			} else if (!flag_nooverwrite && !flag_overwrite && !existing_mod->get_bool_attribute(ID::blackbox)) {
+			} else if (!flag_nooverwrite && !flag_overwrite && !existing_mod->attributes.get_bool(ID::blackbox)) {
 				error("RTLIL error: redefinition of module %s.", design->twines().str(module_name).c_str());
 			} else if (flag_nooverwrite) {
 				log("Ignoring re-definition of module %s.\n", design->twines().str(module_name));
 				delete_current_module = true;
 			} else {
-				log("Replacing existing%s module %s.\n", existing_mod->get_bool_attribute(ID::blackbox) ? " blackbox" : "", design->twines().str(module_name));
+				log("Replacing existing%s module %s.\n", existing_mod->attributes.get_bool(ID::blackbox) ? " blackbox" : "", design->twines().str(module_name));
 				design->remove(existing_mod);
 			}
 		}
 
 		current_module = new RTLIL::Module(design);
 		current_module->name = std::move(module_name);
-		current_module->attributes = std::move(attrbuf);
+		apply_attrs(current_module);
 		if (!delete_current_module)
 			design->add(current_module);
 
@@ -505,7 +506,7 @@ struct RTLILFrontendWorker {
 			error("Unexpected token in module body: %s", error_token());
 		}
 
-		if (attrbuf.size() != 0)
+		if (has_pending_attributes())
 			error("dangling attribute");
 		current_module->fixup_ports();
 		if (delete_current_module)
@@ -903,7 +904,7 @@ struct RTLILFrontendWorker {
 				error("Unexpected wire option: %s", error_token());
 		}
 
-		wire->attributes = std::move(attrbuf);
+		apply_attrs(wire);
 		wire->upto = upto;
 		wire->start_offset = start_offset;
 		wire->is_signed = is_signed;
@@ -916,7 +917,7 @@ struct RTLILFrontendWorker {
 	void parse_memory()
 	{
 		RTLIL::Memory *memory = new RTLIL::Memory(current_module);
-		memory->attributes = std::move(attrbuf);
+		apply_attrs(memory);
 
 		int width = 1;
 		int start_offset = 0;
@@ -1000,7 +1001,7 @@ struct RTLILFrontendWorker {
 				error("RTLIL error: redefinition of cell %s.", design->twines().str(cell_name_ref).c_str());
 		}
 		RTLIL::Cell *cell = current_module->addCell(cell_name_ref, cell_type_ref);
-		cell->attributes = std::move(attrbuf);
+		apply_attrs(cell);
 
 		while (true)
 		{
@@ -1048,7 +1049,7 @@ struct RTLILFrontendWorker {
 
 	void parse_connect()
 	{
-		if (attrbuf.size() != 0)
+		if (has_pending_attributes())
 			error("dangling attribute");
 		RTLIL::SigSpec s1 = parse_sigspec();
 		RTLIL::SigSpec s2 = parse_sigspec();
@@ -1089,7 +1090,7 @@ struct RTLILFrontendWorker {
 
 	void parse_switch()
 	{
-		RTLIL::SwitchRule *rule = new RTLIL::SwitchRule;
+		RTLIL::SwitchRule *rule = new RTLIL::SwitchRule(current_module);
 		rule->signal = parse_sigspec();
 		rule->signal_attributes = take(pending_signal);
 		apply_attrs(rule);
@@ -1144,7 +1145,7 @@ struct RTLILFrontendWorker {
 				error("RTLIL error: redefinition of process %s.", design->twines().str(proc_name).c_str());
 		}
 		RTLIL::Process *proc = current_module->addProcess(std::move(proc_name));
-		proc->attributes = std::move(attrbuf);
+		apply_attrs(proc);
 
 		switch_stack.clear();
 		switch_stack.push_back(&proc->root_case.switches);
@@ -1196,7 +1197,7 @@ struct RTLILFrontendWorker {
 					break;
 
 				RTLIL::MemWriteAction act;
-				act.attributes = std::move(attrbuf);
+				apply_attrs(&act);
 				act.memid = parse_twine();
 				act.address = parse_sigspec();
 				act.data = parse_sigspec();
@@ -1207,7 +1208,7 @@ struct RTLILFrontendWorker {
 			}
 			// The old parser allowed dangling attributes before a "sync" to carry through
 			// the "sync", so we will too, for now.
-			if (attributes_in_update_list && attrbuf.size() > 0)
+			if (attributes_in_update_list && has_pending_attributes())
 				error("dangling attribute");
 		}
 
@@ -1243,7 +1244,7 @@ struct RTLILFrontendWorker {
 			}
 			error("Unexpected token: %s", error_token());
 		}
-		if (attrbuf.size() != 0)
+		if (has_pending_attributes())
 			error("dangling attribute");
 
 		twine_parser_holds.clear();

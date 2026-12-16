@@ -18,6 +18,7 @@
  */
 
 #include "kernel/scopeinfo.h"
+#include "kernel/attributes/import_export.h"
 
 YOSYS_NAMESPACE_BEGIN
 
@@ -78,7 +79,7 @@ std::vector<std::string> ModuleHdlnameIndex::scope_sources(Cursor cursor)
 		result.push_back(scopeinfo_get_attribute(cell, ScopeinfoAttrs::Cell, ID::src).decode_string());
 	}
 
-	result.push_back(module->get_src_attribute());
+	result.push_back(module->srcs().str(module->attributes.get_src()));
 
 	std::reverse(result.begin(), result.end());
 
@@ -102,7 +103,7 @@ bool scopeinfo_has_attribute(const RTLIL::Cell *scopeinfo, ScopeinfoAttrs attrs,
 	log_assert(scopeinfo->type == ID($scopeinfo));
 	TwinePool &twines = scopeinfo->twines();
 	IdString key = twines.find(attr_prefix(attrs) + twines.unescaped_str(id));
-	return key != IdString::Null && scopeinfo->has_attribute(key);
+	return AttrExport::one(scopeinfo, key).has_value();
 }
 
 RTLIL::Const scopeinfo_get_attribute(const RTLIL::Cell *scopeinfo, ScopeinfoAttrs attrs, RTLIL::IdString id)
@@ -110,12 +111,7 @@ RTLIL::Const scopeinfo_get_attribute(const RTLIL::Cell *scopeinfo, ScopeinfoAttr
 	log_assert(scopeinfo->type == ID($scopeinfo));
 	TwinePool &twines = scopeinfo->twines();
 	IdString key = twines.find(attr_prefix(attrs) + twines.unescaped_str(id));
-	if (key == IdString::Null)
-		return RTLIL::Const();
-	auto found = scopeinfo->attributes.find(key);
-	if (found == scopeinfo->attributes.end())
-		return RTLIL::Const();
-	return found->second;
+	return AttrExport::one(scopeinfo, key).value_or(RTLIL::Const());
 }
 
 dict<RTLIL::IdString, RTLIL::Const> scopeinfo_attributes(const RTLIL::Cell *scopeinfo, ScopeinfoAttrs attrs)
@@ -126,7 +122,7 @@ dict<RTLIL::IdString, RTLIL::Const> scopeinfo_attributes(const RTLIL::Cell *scop
 	size_t prefix_len = strlen(prefix);
 	TwinePool &twines = scopeinfo->twines();
 
-	for (auto const &entry : scopeinfo->attributes) {
+	for (auto const &entry : RTLIL::PlainAttributeAccess::of(scopeinfo->attributes)) {
 		std::string name = twines.str(entry.first);
 		if (name.compare(0, prefix_len, prefix) != 0)
 			continue;

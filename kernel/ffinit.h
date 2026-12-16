@@ -36,7 +36,7 @@ struct FfInitVals
 		sigmap = sigmap_;
 		initbits.clear();
 		for (auto wire : module->wires())
-			if (wire->attributes.count(ID::init))
+			if (wire->attributes.has(ID::init))
 				process_wire(wire);
 	}
 
@@ -76,7 +76,7 @@ struct FfInitVals
 		subpool.run([const_module, &init_wires](const ParallelDispatchThreadPool::RunCtx &ctx) {
 			for (int i : ctx.item_range(const_module->wires_size())) {
 				RTLIL::Wire *wire = const_module->wire_at(i);
-				if (wire->attributes.count(ID::init))
+				if (wire->attributes.has(ID::init))
 					init_wires.insert(ctx, wire);
 			}
 		});
@@ -113,11 +113,12 @@ struct FfInitVals
 			return;
 		log_assert(abit.wire);
 		initbits[mbit] = std::make_pair(val,abit);
-		auto it2 = abit.wire->attributes.find(ID::init);
-		if (it2 != abit.wire->attributes.end()) {
+		auto &plain = RTLIL::PlainAttributeAccess::of(abit.wire->attributes);
+		auto it2 = plain.find(ID::init);
+		if (it2 != plain.end()) {
 			it2->second.set(abit.offset, val);
 			if (it2->second.is_fully_undef())
-				abit.wire->attributes.erase(it2);
+				plain.erase(it2);
 		} else if (val != State::Sx) {
 			Const cval(State::Sx, GetSize(abit.wire));
 			cval.set(abit.offset, val);
@@ -193,14 +194,15 @@ struct FfInitVals
 		for (auto bit : nets)
 			initbits.erase(bit);
 		for (auto wire : module->wires()) {
-			auto it = wire->attributes.find(ID::init);
-			if (it == wire->attributes.end())
+			auto &plain = RTLIL::PlainAttributeAccess::of(wire->attributes);
+			auto it = plain.find(ID::init);
+			if (it == plain.end())
 				continue;
 			for (int i = 0; i < GetSize(wire) && i < GetSize(it->second); i++)
 				if (nets.count((*sigmap)(RTLIL::SigBit(wire, i))))
 					it->second.set(i, State::Sx);
 			if (it->second.is_fully_undef())
-				wire->attributes.erase(it);
+				plain.erase(it);
 		}
 	}
 

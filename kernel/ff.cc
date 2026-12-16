@@ -17,6 +17,7 @@
  *
  */
 
+#include "kernel/attributes/transfer.h"
 #include "kernel/ff.h"
 
 USING_YOSYS_NAMESPACE
@@ -37,7 +38,7 @@ void manufacture_info(InputType flop, OutputType& info, FfInitVals *initvals) {
 	if constexpr (have_cell) {
 		info.sig_q = cell->getPort(ID::Q);
 		info.width = GetSize(info.sig_q);
-		info.attributes = cell->attributes;
+		AttrTransfer::copy(&info, cell);
 		if (initvals)
 			info.val_init = (*initvals)(info.sig_q);
 	}
@@ -748,7 +749,7 @@ Cell *FfData::emit() {
 			}
 		}
 	}
-	cell->attributes = attributes;
+	AttrTransfer::copy(cell, this);
 	return cell;
 }
 

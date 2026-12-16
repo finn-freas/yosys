@@ -274,7 +274,7 @@ struct SatHelper
 
 			for (auto wire : module->wires())
 			{
-				if (wire->attributes.count(ID::init) == 0)
+				if (!wire->attributes.has(ID::init))
 					continue;
 
 				RTLIL::SigSpec lhs = sigmap(wire);
@@ -697,9 +697,8 @@ struct SatHelper
 		strftime(stime, sizeof(stime), "%c", now);
 
 		std::string module_fname = "unknown";
-		auto apos = module->attributes.find(ID::src);
-		if(apos != module->attributes.end())
-			module_fname = module->attributes[ID::src].decode_string();
+		if (module->attributes.has_src())
+			module_fname = module->srcs().str(module->attributes.get_src());
 
 		fprintf(f, "$date\n");
 		fprintf(f, "    %s\n", stime);

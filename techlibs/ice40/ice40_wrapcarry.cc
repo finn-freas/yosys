@@ -18,6 +18,7 @@
  */
 
 #include "kernel/yosys.h"
+#include "kernel/attributes/import_export.h"
 #include "techlibs/ice40/ice40_wrapcarry.h"
 
 USING_YOSYS_NAMESPACE
@@ -123,9 +124,9 @@ struct Ice40WrapCarryPass : public Pass {
 					module->swap_names(carry, cell);
 					TwinePool &twines = module->twines();
 					IdString lut_name_attr = twines.add("\\SB_LUT4.name");
-					auto lut_name = cell->attributes.find(lut_name_attr);
-					auto lut = lut_name != cell->attributes.end()
-						? module->addCell(lut_name->second.decode_string(), ID($lut))
+					std::optional<Const> lut_name = AttrExport::one(cell, lut_name_attr);
+					auto lut = lut_name
+						? module->addCell(lut_name->decode_string(), ID($lut))
 						: module->addCell(NEW_ID, ID($lut));
 					lut->setParam(ID::WIDTH, 4);
 					lut->setParam(ID::LUT, cell->getParam(ID::LUT));
@@ -138,7 +139,7 @@ struct Ice40WrapCarryPass : public Pass {
 					for (const auto &[name, value] : AttrExport::all(cell)) {
 						std::string aname = twines.str(name);
 						if (aname.starts_with("\\SB_CARRY.\\"))
-							carry->attributes[twines.add(aname.substr(strlen("\\SB_CARRY.")))] = a.second;
+							AttrImport::one(carry, twines.add(aname.substr(strlen("\\SB_CARRY."))), value);
 						else if (aname.starts_with("\\SB_LUT4.\\"))
 							AttrImport::one(lut, twines.add(aname.substr(strlen("\\SB_LUT4."))), value);
 						else if (name.in(lut_name_attr, ID::keep, ID::module_not_derived, ID::src))

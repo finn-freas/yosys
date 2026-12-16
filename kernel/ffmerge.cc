@@ -17,6 +17,7 @@
  *
  */
 
+#include "kernel/attributes/transfer.h"
 #include "kernel/ffmerge.h"
 
 USING_YOSYS_NAMESPACE

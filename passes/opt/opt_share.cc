@@ -18,6 +18,7 @@
  *
  */
 
+#include "kernel/attributes/transfer.h"
 #include "kernel/log.h"
 #include "kernel/register.h"
 #include "kernel/rtlil.h"
