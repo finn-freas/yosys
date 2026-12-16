@@ -238,9 +238,10 @@ along with the object, so there is no need to copy it again afterwards.
 flip-flop along with its attributes, and ``FfData::emit`` sets both on the new
 cell.
 
-Inside processes, ``SyncAction::src``, ``CaseRule::compare_src`` and
-``SwitchRule::signal_src`` are ``SrcRef``\ s too, and ``Process::walk_srcs``
-visits all of them. ``CaseRule`` and ``SwitchRule`` know their module, so they
+Inside processes, ``SyncAction::attributes``, ``CaseRule::compare_attributes``
+and ``SwitchRule::signal_attributes`` are ``SpecializedAttributes``, which hold
+only specialized attributes, and ``Process::walk_specialized`` visits all of
+them. ``CaseRule`` and ``SwitchRule`` know their module, so they
 are constructed with it, and ``clone`` takes the module of the copy:
 
 .. code-block:: diff
@@ -339,9 +340,14 @@ into a ``srcs`` section of the ``metadata`` block, with one ``set <set> <twine>.
      attribute \src "$0"  # top.v:3.5-3.9|top.v:4.5-4.9
      attribute \src "@1055"  # top.v:3.5-3.9
 
+Inside processes, an ``attribute \src`` line before ``assign`` or ``update``
+holds the location of that action. ``attribute $signal_src`` before ``switch``
+and ``attribute $compare_src`` before ``case`` hold the locations of the switch
+signal and of the case values. These two ``$`` names are reserved for this.
+
 `read_rtlil` still accepts plain location strings, so older RTLIL files can
 be read in. :yoscrypt:`write_rtlil -readable` writes plain strings for older Yosys
-versions.
+versions, and leaves out the locations inside processes.
 
 
 Implementation details

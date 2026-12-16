@@ -49,6 +49,8 @@ struct RTLILFrontendWorker {
 	RTLIL::Module *current_module;
 	dict<RTLIL::IdString, RTLIL::Const> attrbuf;
 	SrcRef pending_src = SrcRef::Null;
+	RTLIL::SpecializedAttributes pending_signal;
+	RTLIL::SpecializedAttributes pending_compare;
 	std::vector<std::vector<RTLIL::SwitchRule*>*> switch_stack;
 	std::vector<RTLIL::CaseRule*> case_stack;
 
@@ -518,6 +520,11 @@ struct RTLILFrontendWorker {
 
 	void parse_attribute()
 	{
+		if (RTLIL::SpecializedAttributes *expression = try_parse_expression_attributes()) {
+			expression->set_src(parse_src_value(parse_const()));
+			expect_eol();
+			return;
+		}
 		IdString id = parse_twine();
 		RTLIL::Const c = parse_const();
 		if (is_src_ref(id, c))
@@ -525,6 +532,52 @@ struct RTLILFrontendWorker {
 		else
 			attrbuf.insert({std::move(id), std::move(c)});
 		expect_eol();
+	}
+
+	bool try_parse_name(std::string_view name)
+	{
+		if (line.substr(0, name.size()) != name)
+			return false;
+		char ch = line[name.size()];
+		if (ch != ' ' && ch != '\t')
+			return false;
+		line = line.substr(name.size());
+		consume_whitespace_and_comments();
+		return true;
+	}
+
+	RTLIL::SpecializedAttributes *try_parse_expression_attributes()
+	{
+		if (try_parse_name("$signal_src"))
+			return &pending_signal;
+		if (try_parse_name("$compare_src"))
+			return &pending_compare;
+		return nullptr;
+	}
+
+	SrcRef parse_src_value(const RTLIL::Const &c)
+	{
+		std::string text = c.decode_string();
+		if (!text.empty() && (text[0] == '@' || text[0] == '$'))
+			return parse_src_ref(text);
+		return design->srcs().add_parsed(text);
+	}
+
+	static RTLIL::SpecializedAttributes take(RTLIL::SpecializedAttributes &pending)
+	{
+		RTLIL::SpecializedAttributes taken = pending;
+		pending.clear();
+		return taken;
+	}
+
+	RTLIL::SpecializedAttributes take_action_attributes()
+	{
+		if (!attrbuf.empty() || pending_signal.has_src() || pending_compare.has_src())
+			error("dangling attribute");
+		RTLIL::SpecializedAttributes attributes;
+		attributes.set_src(pending_src);
+		pending_src = SrcRef::Null;
+		return attributes;
 	}
 
 	static bool is_src_ref(RTLIL::IdString id, const RTLIL::Const &c)
@@ -549,11 +602,13 @@ struct RTLILFrontendWorker {
 
 	bool has_pending_attributes() const
 	{
-		return attrbuf.size() != 0 || pending_src != SrcRef::Null;
+		return attrbuf.size() != 0 || pending_src != SrcRef::Null || pending_signal.has_src() || pending_compare.has_src();
 	}
 
 	void apply_attrs(RTLIL::AttrObject *obj)
 	{
+		if (pending_signal.has_src() || pending_compare.has_src())
+			error("dangling attribute");
 		AttrImport::all({current_module, obj}, std::move(attrbuf));
 		if (!obj->attributes.has_src())
 			obj->attributes.set_src(pending_src);
@@ -1034,8 +1089,7 @@ struct RTLILFrontendWorker {
 			else if (try_parse_keyword("switch"))
 				parse_switch();
 			else if (try_parse_keyword("assign")) {
-				if (has_pending_attributes())
-					error("dangling attribute");
+				RTLIL::SpecializedAttributes attributes = take_action_attributes();
 				// See https://github.com/YosysHQ/yosys/pull/4765 for discussion on this
 				// warning
 				if (!switch_stack.back()->empty())
@@ -1043,7 +1097,9 @@ struct RTLILFrontendWorker {
 						"The assign statement is reordered to come before all switch statements.");
 				RTLIL::SigSpec s1 = parse_sigspec();
 				RTLIL::SigSpec s2 = parse_sigspec();
-				current_case->actions.push_back({std::move(s1), std::move(s2)});
+				RTLIL::SyncAction action{std::move(s1), std::move(s2)};
+				action.attributes = attributes;
+				current_case->actions.push_back(std::move(action));
 				expect_eol();
 			} else
 				return;
@@ -1054,6 +1110,7 @@ struct RTLILFrontendWorker {
 	{
 		RTLIL::SwitchRule *rule = new RTLIL::SwitchRule(current_module);
 		rule->signal = parse_sigspec();
+		rule->signal_attributes = take(pending_signal);
 		apply_attrs(rule);
 		switch_stack.back()->push_back(rule);
 		expect_eol();
@@ -1071,6 +1128,7 @@ struct RTLILFrontendWorker {
 
 			expect_keyword("case");
 			RTLIL::CaseRule *case_rule = new RTLIL::CaseRule(current_module);
+			case_rule->compare_attributes = take(pending_compare);
 			apply_attrs(case_rule);
 			rule->cases.push_back(case_rule);
 			switch_stack.push_back(&case_rule->switches);
@@ -1137,9 +1195,12 @@ struct RTLILFrontendWorker {
 			while (true)
 			{
 				if (try_parse_keyword("update")) {
+					RTLIL::SpecializedAttributes attributes = take_action_attributes();
 					RTLIL::SigSpec s1 = parse_sigspec();
 					RTLIL::SigSpec s2 = parse_sigspec();
-					rule->actions.push_back({std::move(s1), std::move(s2)});
+					RTLIL::SyncAction action{std::move(s1), std::move(s2)};
+					action.attributes = attributes;
+					rule->actions.push_back(std::move(action));
 					expect_eol();
 					continue;
 				}

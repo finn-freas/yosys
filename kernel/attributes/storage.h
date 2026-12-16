@@ -26,7 +26,18 @@ namespace RTLIL {
 	};
 }
 
-struct RTLIL::Attributes
+struct RTLIL::SpecializedAttributes
+{
+	SrcRef get_src() const { return src_; }
+	void set_src(SrcRef ref) { src_ = ref; }
+	bool has_src() const { return src_ != SrcRef::Null; }
+	void clear() { src_ = SrcRef::Null; }
+
+private:
+	SrcRef src_ = SrcRef::Null;
+};
+
+struct RTLIL::Attributes : RTLIL::SpecializedAttributes
 {
 	using Dict = hashlib::dict<RTLIL::IdString, RTLIL::Const>;
 	using iterator = Dict::iterator;
@@ -56,10 +67,7 @@ struct RTLIL::Attributes
 	void set_intvec(ConstantPlainAttributeName name, const std::vector<int> &data);
 	std::vector<int> get_intvec(ConstantPlainAttributeName name) const;
 
-	SrcRef get_src() const { return src_; }
-	void set_src(SrcRef ref) { src_ = ref; }
-	bool has_src() const { return src_ != SrcRef::Null; }
-	void clear() { entries_.clear(); src_ = SrcRef::Null; }
+	void clear() { entries_.clear(); SpecializedAttributes::clear(); }
 
 	// legacy, plain attributes only
 	int count(ConstantPlainAttributeName name) const { return entries_.count(name.id); }
@@ -85,7 +93,6 @@ private:
 	Attributes &operator=(Attributes &&) = default;
 
 	Dict entries_;
-	SrcRef src_ = SrcRef::Null;
 };
 
 struct RTLIL::PlainAttributeAccess

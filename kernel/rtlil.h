@@ -103,6 +103,7 @@ namespace RTLIL
 	constexpr int WIDTH_LIMIT = 1 << 30;
 
 	struct Const;
+	struct SpecializedAttributes;
 	struct Attributes;
 	struct PlainAttributeAccess;
 	struct AttrObject;
@@ -2094,7 +2095,10 @@ struct RTLIL::SyncAction
 {
 	RTLIL::SigSpec lhs;
 	RTLIL::SigSpec rhs;
-	SrcRef src = SrcRef::Null;
+	RTLIL::SpecializedAttributes attributes;
+
+	SyncAction() = default;
+	SyncAction(RTLIL::SigSpec lhs, RTLIL::SigSpec rhs, SrcRef src = SrcRef::Null) : lhs(std::move(lhs)), rhs(std::move(rhs)) { attributes.set_src(src); }
 };
 
 struct RTLIL::CaseRule : public RTLIL::detail::ModuleChild
@@ -2102,7 +2106,7 @@ struct RTLIL::CaseRule : public RTLIL::detail::ModuleChild
 	std::vector<RTLIL::SigSpec> compare;
 	std::vector<RTLIL::SyncAction> actions;
 	std::vector<RTLIL::SwitchRule*> switches;
-	SrcRef compare_src = SrcRef::Null;
+	RTLIL::SpecializedAttributes compare_attributes;
 
 	CaseRule() = delete;
 	explicit CaseRule(RTLIL::Module *module) : detail::ModuleChild(module) {}
@@ -2118,7 +2122,7 @@ struct RTLIL::CaseRule : public RTLIL::detail::ModuleChild
 struct RTLIL::SwitchRule : public RTLIL::detail::ModuleChild
 {
 	RTLIL::SigSpec signal;
-	SrcRef signal_src = SrcRef::Null;
+	RTLIL::SpecializedAttributes signal_attributes;
 	std::vector<RTLIL::CaseRule*> cases;
 
 	SwitchRule() = delete;
@@ -2171,8 +2175,8 @@ public:
 
 	template<typename T> void rewrite_sigspecs(T &functor);
 	template<typename T> void rewrite_sigspecs2(T &functor);
-	template<typename F> void walk_srcs(F visit);
-	template<typename F> void walk_srcs(F visit) const;
+	template<typename F> void walk_specialized(F visit);
+	template<typename F> void walk_specialized(F visit) const;
 	RTLIL::Process *clone(RTLIL::Module *module) const;
 
 	std::string to_rtlil_str() const;
@@ -2347,30 +2351,30 @@ void RTLIL::Process::rewrite_sigspecs(T &functor)
 }
 
 template<typename F>
-void RTLIL::Process::walk_srcs(F visit)
+void RTLIL::Process::walk_specialized(F visit)
 {
 	std::vector<RTLIL::CaseRule*> case_stack{&root_case};
 	while (!case_stack.empty()) {
 		RTLIL::CaseRule *cs = case_stack.back();
 		case_stack.pop_back();
-		visit(cs->compare_src);
+		visit(cs->compare_attributes);
 		for (auto &action : cs->actions)
-			visit(action.src);
+			visit(action.attributes);
 		for (auto *sw : cs->switches) {
-			visit(sw->signal_src);
+			visit(sw->signal_attributes);
 			for (auto *case_ : sw->cases)
 				case_stack.push_back(case_);
 		}
 	}
 	for (auto *sync : syncs)
 		for (auto &action : sync->actions)
-			visit(action.src);
+			visit(action.attributes);
 }
 
 template<typename F>
-void RTLIL::Process::walk_srcs(F visit) const
+void RTLIL::Process::walk_specialized(F visit) const
 {
-	const_cast<RTLIL::Process*>(this)->walk_srcs([&](const SrcRef &src) { visit(src); });
+	const_cast<RTLIL::Process*>(this)->walk_specialized([&](const RTLIL::SpecializedAttributes &attributes) { visit(attributes); });
 }
 
 template<typename T>

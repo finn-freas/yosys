@@ -52,8 +52,8 @@ struct SnippetSourceMapBuilder
 	void insert(int snippet, const RTLIL::CaseRule *cs, const RTLIL::SyncAction &action)
 	{
 		map.resize(std::max(map.size(), (size_t)snippet + 1));
-		if (action.src != SrcRef::Null)
-			map[snippet][cs] = action.src;
+		if (action.attributes.has_src())
+			map[snippet][cs] = action.attributes.get_src();
 	}
 };
 
@@ -264,7 +264,7 @@ struct MuxGenContext
 				// create compare cell
 				RTLIL::Cell *eq_cell = mod->addCell(stringf("%s_CMP%d", sstr.str(), cmp_wire->width), ifxmode ? ID($eqx) : ID($eq));
 				apply_attrs(eq_cell, sw, cs);
-				SrcRef eq_src = mod->srcs().merge(sw->signal_src, cs->compare_src);
+				SrcRef eq_src = mod->srcs().merge(sw->signal_attributes.get_src(), cs->compare_attributes.get_src());
 				if (eq_src != SrcRef::Null)
 					eq_cell->attributes.set_src(eq_src);
 
@@ -293,8 +293,8 @@ struct MuxGenContext
 			// reduce cmp vector to one logic signal
 			RTLIL::Cell *any_cell = mod->addCell(sstr.str() + "_ANY", ID($reduce_or));
 			apply_attrs(any_cell, sw, cs);
-			if (cs->compare_src != SrcRef::Null)
-				any_cell->attributes.set_src(cs->compare_src);
+			if (cs->compare_attributes.has_src())
+				any_cell->attributes.set_src(cs->compare_attributes.get_src());
 
 			any_cell->parameters[ID::A_SIGNED] = RTLIL::Const(0);
 			any_cell->parameters[ID::A_WIDTH] = RTLIL::Const(cmp_wire->width);

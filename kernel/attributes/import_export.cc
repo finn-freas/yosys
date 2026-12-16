@@ -10,8 +10,18 @@ static void import_src(AttrTarget target, const RTLIL::Const &value)
 	target.object->attributes.set_src(target.owner->srcs().add_parsed(value.decode_string()));
 }
 
+static void check_not_reserved(AttrTarget target, RTLIL::IdString id)
+{
+	if (id.isPublic())
+		return;
+	std::string name = target.owner->twines().str(id);
+	if (name == "$signal_src" || name == "$compare_src")
+		log_error("Attribute `%s' is reserved for source locations inside processes.\n", name);
+}
+
 void AttrImport::one(AttrTarget target, RTLIL::IdString id, const RTLIL::Const &value)
 {
+	check_not_reserved(target, id);
 	if (id == ID::src)
 		import_src(target, value);
 	else
@@ -20,6 +30,8 @@ void AttrImport::one(AttrTarget target, RTLIL::IdString id, const RTLIL::Const &
 
 void AttrImport::all(AttrTarget target, dict<RTLIL::IdString, RTLIL::Const> attributes)
 {
+	for (auto &[id, value] : attributes)
+		check_not_reserved(target, id);
 	auto &plain = RTLIL::PlainAttributeAccess::of(target.object->attributes);
 	target.object->attributes.set_src(SrcRef::Null);
 	if (!attributes.count(ID::src)) {

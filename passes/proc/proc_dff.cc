@@ -205,7 +205,7 @@ void proc_dff(RTLIL::Module *mod, RTLIL::Process *proc, ConstEval &ce)
 				continue;
 
 			if (any_src == SrcRef::Null)
-				any_src = action.src;
+				any_src = action.attributes.get_src();
 
 			if (sync->type == RTLIL::SyncType::ST0 || sync->type == RTLIL::SyncType::ST1) {
 				RTLIL::SigSpec rstval = RTLIL::SigSpec(RTLIL::State::Sz, sig.size());
@@ -214,23 +214,23 @@ void proc_dff(RTLIL::Module *mod, RTLIL::Process *proc, ConstEval &ce)
 			}
 			else if (sync->type == RTLIL::SyncType::STp || sync->type == RTLIL::SyncType::STn) {
 				if (sync_edge != NULL && sync_edge != sync)
-					error_at_src(proc, action.src, stringf("Multiple edge sensitive events found for signal %s", log_signal(sig)));
+					error_at_src(proc, action.attributes.get_src(), stringf("Multiple edge sensitive events found for signal %s", log_signal(sig)));
 				sig.replace(action.lhs, action.rhs, &insig);
 				sync_edge = sync;
 			}
 			else if (sync->type == RTLIL::SyncType::STa) {
 				if (sync_always != NULL && sync_always != sync)
-					error_at_src(proc, action.src, stringf("Multiple always events found for signal %s", log_signal(sig)));
+					error_at_src(proc, action.attributes.get_src(), stringf("Multiple always events found for signal %s", log_signal(sig)));
 				sig.replace(action.lhs, action.rhs, &insig);
 				sync_always = sync;
-				always_src = action.src;
+				always_src = action.attributes.get_src();
 			}
 			else if (sync->type == RTLIL::SyncType::STg) {
 				sig.replace(action.lhs, action.rhs, &insig);
 				global_clock = true;
 			}
 			else {
-				error_at_src(proc, action.src, stringf("Event with any-edge sensitivity found for signal %s", log_signal(sig)));
+				error_at_src(proc, action.attributes.get_src(), stringf("Event with any-edge sensitivity found for signal %s", log_signal(sig)));
 			}
 
 			action.lhs.remove2(sig, &action.rhs);

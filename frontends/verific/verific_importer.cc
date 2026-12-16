@@ -1125,7 +1125,7 @@ bool VerificImporter::import_netlist_instance_cells(Instance *inst, RTLIL::IdStr
 		RTLIL::SwitchRule *sw = new RTLIL::SwitchRule(module);
 		AttrTransfer::absorb(sw, proc);
 		sw->signal = sig_select;
-		sw->signal_src = src;
+		sw->signal_attributes.set_src(src);
 		current_case->switches.push_back(sw);
 
 		unsigned select_width = inst->InputSize();

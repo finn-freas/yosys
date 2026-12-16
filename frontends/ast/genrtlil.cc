@@ -445,7 +445,7 @@ struct AST_INTERNAL::ProcessGenerator
 					RTLIL::SigSpec lhs = init_lvalue_c;
 					RTLIL::SigSpec rhs = init.rhs.extract(offset, init_lvalue_c.width);
 					remove_unwanted_lvalue_bits(lhs, rhs);
-					sync->actions.push_back({lhs, rhs, init.src});
+					sync->actions.push_back({lhs, rhs, init.attributes.get_src()});
 					offset += lhs.size();
 				}
 			}
@@ -674,7 +674,7 @@ struct AST_INTERNAL::ProcessGenerator
 				RTLIL::SwitchRule *sw = new RTLIL::SwitchRule(current_module);
 				set_src(sw, ast);
 				sw->signal = ast->children[0]->genWidthRTLIL(width_hint, sign_hint, &subst_rvalue_map.stdmap());
-				sw->signal_src = src_ref(ast->children[0].get());
+				sw->signal_attributes.set_src(src_ref(ast->children[0].get()));
 				current_case->switches.push_back(sw);
 
 				import_ast_attributes(sw, ast);
@@ -705,7 +705,7 @@ struct AST_INTERNAL::ProcessGenerator
 					current_case = new RTLIL::CaseRule(current_module);
 					pool<RTLIL::SigBit> backup_assigned_bits = std::move(current_case_assigned_bits);
 					current_case_assigned_bits.clear();
-					current_case->compare_src = src_ref(child.get());
+					current_case->compare_attributes.set_src(src_ref(child.get()));
 					last_generated_case = current_case;
 					AstNode *block = nullptr;
 					for (auto& node : child->children) {
