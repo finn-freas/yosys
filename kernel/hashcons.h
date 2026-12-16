@@ -13,7 +13,7 @@
 
 YOSYS_NAMESPACE_BEGIN
 
-template<typename Derived, typename Node, typename Ref>
+template<typename Derived, typename Node, typename Ref, typename HashType>
 struct HashConsPool {
 public:
 	bool is_live(Ref ref) const;
@@ -22,6 +22,7 @@ protected:
 	std::deque<Node> backing;
 	std::vector<Ref> table;
 	std::vector<size_t> free_list;
+	size_t index_entries = 0;
 
 	HashConsPool();
 	HashConsPool(const HashConsPool& other) = default;
@@ -34,11 +35,13 @@ protected:
 	const Node& operator[] (Ref ref) const;
 
 	template<typename Eq>
-	Ref find_hashed(uint64_t hash, Eq&& eq) const;
+	Ref find_hashed(HashType hash, Eq&& eq) const;
 	Ref add_inner(Node t);
 	std::vector<Ref> live_refs() const;
 	void place_inner(Ref ref, Node t);
 	void rebuild_index();
+	void index_insert(Ref ref);
+	size_t size() const;
 
 	template<typename Roots>
 	size_t gc(const Roots& roots);
@@ -79,13 +82,11 @@ private:
 
 	size_t home_slot(uint64_t hash) const;
 	size_t next_slot(size_t slot) const;
-	void index_insert(Ref ref);
 	void index_erase(Ref ref);
 	void grow_index();
 
-	size_t size() const;
 	bool slot_live(size_t abs) const;
-	void mark_live(Ref ref, pool<Ref>& live) const;
+	void mark_live(Ref ref, std::vector<bool>& live) const;
 };
 
 YOSYS_NAMESPACE_END
