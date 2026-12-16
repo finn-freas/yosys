@@ -14,14 +14,14 @@ namespace RTLIL {
 	{
 		IdString id;
 		consteval ConstantPlainAttributeName(const IdString &name) :
-			id(name) // Accepts only constant names like ID::keep; for a name held in a variable, use AttrImport::one or AttrExport::one.
+			id(name) // Accepts only constids like ID::keep. See docs/source/yosys_internals/metadata.rst
 		{
 			if (is_specialized_attribute(id))
-				attribute_not_stored_in_dictionary(); // Use get_src() and set_src(), or AttrImport::one and AttrExport::one.
+				attribute_not_stored_in_dictionary(); // See docs/source/yosys_internals/metadata.rst
 		}
 
 		template<RuntimeAttributeName Name>
-		[[deprecated("Use a constant name like ID::keep, or AttrImport::one, AttrExport::one and AttrImport::remove for a name held in a variable.")]]
+		[[deprecated("Error-prone. See docs/source/yosys_internals/metadata.rst")]]
 		ConstantPlainAttributeName(Name &&name) : id(name) { log_assert(!is_specialized_attribute(id)); }
 	};
 }
