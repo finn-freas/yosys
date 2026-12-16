@@ -372,7 +372,7 @@ struct ChformalPass : public Pass {
 				{
 					if (cell->type == ID($check)) {
 						Cell *cover = module->addCell(NEW_ID_SUFFIX("coverenable"), ID($check));
-						transfer_attributes(cover, cell);
+						AttrTransfer::copy(cover, cell);
 						cover->parameters = cell->parameters;
 						cover->setParam(ID(FLAVOR), Const("cover"));
 
@@ -417,7 +417,7 @@ struct ChformalPass : public Pass {
 
 					Cell *plain_cell = module->addCell(NEW_ID, formal_flavor(cell));
 
-					transfer_attributes(plain_cell, cell);
+					AttrTransfer::copy(plain_cell, cell);
 
 					SigBit sig_a = cell->getPort(ID::A);
 					SigBit sig_en = cell->getPort(ID::EN);

@@ -431,7 +431,7 @@ struct AlumaccWorker
 
 			log("  creating $macc cell for %s: %s\n", n->cell, cell);
 
-			transfer_specialized(cell, n->cell);
+			AttrTransfer::copy_specialized(cell, n->cell);
 
 			n->macc.optimize(GetSize(n->y));
 			n->macc.to_cell(cell);
@@ -568,7 +568,7 @@ struct AlumaccWorker
 			{
 				n->alu_cell = module->addPos(NEW_ID, n->a, n->y, n->is_signed);
 				if (n->cells.size() > 0)
-					transfer_specialized(n->alu_cell, n->cells[0]);
+					AttrTransfer::copy_specialized(n->alu_cell, n->cells[0]);
 
 				message = "  creating $pos cell for ";
 				for (int i = 0; i < GetSize(n->cells); i++)
@@ -587,7 +587,7 @@ struct AlumaccWorker
 			log("%s: %s\n", message, n->alu_cell);
 
 			if (n->cells.size() > 0)
-				transfer_specialized(n->alu_cell, n->cells[0]);
+				AttrTransfer::copy_specialized(n->alu_cell, n->cells[0]);
 
 			n->alu_cell->setPort(ID::A, n->a);
 			n->alu_cell->setPort(ID::B, n->b);

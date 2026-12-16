@@ -279,7 +279,7 @@ static int tcl_get_attr(ClientData, Tcl_Interp *interp, int argc, const char *ar
 	if (!obj)
 		ERROR("object not found")
 
-	std::optional<RTLIL::Const> value = export_attribute({mod, obj}, yosys_design->twines().find(attr_id));
+	std::optional<RTLIL::Const> value = AttrExport::one({mod, obj}, yosys_design->twines().find(attr_id));
 
 	if (string_flag) {
 		Tcl_SetObjResult(interp, Tcl_NewStringObj(value ? value->decode_string().c_str() : "", -1));
@@ -345,7 +345,7 @@ static int tcl_has_attr(ClientData, Tcl_Interp *interp, int argc, const char *ar
 	if (!obj)
 		ERROR("object not found")
 
-	bool has = export_attribute({mod, obj}, yosys_design->twines().find(attr_id)).has_value();
+	bool has = AttrExport::one({mod, obj}, yosys_design->twines().find(attr_id)).has_value();
 	Tcl_SetObjResult(interp, Tcl_NewStringObj(std::to_string(has).c_str(), -1));
 	return TCL_OK;
 }
@@ -353,9 +353,9 @@ static int tcl_has_attr(ClientData, Tcl_Interp *interp, int argc, const char *ar
 static void set_bool(AttrTarget target, IdString id, bool value)
 {
 	if (value)
-		import_attribute(target, id, RTLIL::Const(1));
+		AttrImport::one(target, id, RTLIL::Const(1));
 	else
-		remove_attribute(target, id);
+		AttrImport::remove(target, id);
 }
 
 static int tcl_set_attr(ClientData, Tcl_Interp *interp, int objc, Tcl_Obj *const objv[])
@@ -414,9 +414,9 @@ static int tcl_set_attr(ClientData, Tcl_Interp *interp, int objc, Tcl_Obj *const
 	if (string_flag) {
 		std::string value = Tcl_GetString(objv[i++]);
 		if (value.empty())
-			remove_attribute({mod, obj}, attr_twine);
+			AttrImport::remove({mod, obj}, attr_twine);
 		else
-			import_attribute({mod, obj}, attr_twine, RTLIL::Const(value));
+			AttrImport::one({mod, obj}, attr_twine, RTLIL::Const(value));
 	} else if (sint_flag || uint_flag) {
 		RTLIL::Const const_;
 		mp_int value_mp;
@@ -436,7 +436,7 @@ static int tcl_set_attr(ClientData, Tcl_Interp *interp, int objc, Tcl_Obj *const
 				const_.extu(32);
 		}
 
-		import_attribute({mod, obj}, attr_twine, const_);
+		AttrImport::one({mod, obj}, attr_twine, const_);
 	} else if (bool_flag) {
 		set_bool({mod, obj}, attr_twine, atoi(Tcl_GetString(objv[i++])) != 0);
 	} else if (true_flag) {
@@ -444,7 +444,7 @@ static int tcl_set_attr(ClientData, Tcl_Interp *interp, int objc, Tcl_Obj *const
 	} else if (false_flag) {
 		set_bool({mod, obj}, attr_twine, false);
 	} else {
-		import_attribute({mod, obj}, attr_twine, Const::from_string(std::string(Tcl_GetString(objv[i++]))));
+		AttrImport::one({mod, obj}, attr_twine, Const::from_string(std::string(Tcl_GetString(objv[i++]))));
 	}
 
 	return TCL_OK;

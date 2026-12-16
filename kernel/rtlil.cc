@@ -2566,7 +2566,7 @@ void RTLIL::Module::cloneInto(RTLIL::Module *new_mod) const
 	for (auto &conn : connections())
 		new_mod->connect(conn);
 
-	transfer_attributes(new_mod, this);
+	AttrTransfer::copy(new_mod, this);
 
 	dict<RTLIL::Wire*, RTLIL::Wire*> wire_map;
 
@@ -3060,7 +3060,7 @@ RTLIL::Wire *RTLIL::Module::addWire(IdString name, const RTLIL::Wire *other)
 	wire->port_output = other->port_output;
 	wire->upto = other->upto;
 	wire->is_signed = other->is_signed;
-	transfer_attributes(wire, other);
+	AttrTransfer::copy(wire, other);
 	return wire;
 }
 
@@ -3093,7 +3093,7 @@ RTLIL::Cell *RTLIL::Module::addCell(IdString name, const RTLIL::Cell *other)
 			auto &c = *other->connections_.element(i);
 			cell->connections_[twines().copy_from(src_design->twines(), c.first)] = c.second;
 		}
-	transfer_attributes(cell, other);
+	AttrTransfer::copy(cell, other);
 	return cell;
 }
 
@@ -3114,7 +3114,7 @@ RTLIL::Memory *RTLIL::Module::addMemory(IdString name, const RTLIL::Memory *othe
 	mem->width = other->width;
 	mem->start_offset = other->start_offset;
 	mem->size = other->size;
-	transfer_attributes(mem, other);
+	AttrTransfer::copy(mem, other);
 	memories[name] = mem;
 	return mem;
 }
@@ -3139,7 +3139,7 @@ RTLIL::Process *RTLIL::Module::addProcess(RTLIL::IdString name, const RTLIL::Pro
 			dict<IdString, RTLIL::Const> attributes;
 			RTLIL::copy_attr_dict(attributes, RTLIL::PlainAttributeAccess::of(obj->attributes), src_design, design);
 			RTLIL::PlainAttributeAccess::of(obj->attributes) = std::move(attributes);
-			transfer_specialized({this, obj}, {other->module, obj});
+			AttrTransfer::copy_specialized({this, obj}, {other->module, obj});
 		});
 		proc->walk_srcs([&](SrcRef &src) {
 			src = design->srcs().copy_from(src_design->srcs(), src);

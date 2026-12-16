@@ -388,10 +388,10 @@ namespace pyosys {
 		static constexpr py::return_value_policy policy = py::return_value_policy::copy;
 
 		RTLIL::Design *design() const { return target.owner->design; }
-		Map entries() const { return ExportedAttributes({target.owner, target.object}).to_dict(); }
-		void set(RTLIL::IdString id, const Value &value) { import_attribute(target, id, value); }
-		void erase(RTLIL::IdString id) { remove_attribute(target, id); }
-		void replace(Map fresh) { import_attributes(target, std::move(fresh)); }
+		Map entries() const { return AttrExport::all({target.owner, target.object}).to_dict(); }
+		void set(RTLIL::IdString id, const Value &value) { AttrImport::one(target, id, value); }
+		void erase(RTLIL::IdString id) { AttrImport::remove(target, id); }
+		void replace(Map fresh) { AttrImport::all(target, std::move(fresh)); }
 	};
 
 	template<typename Owner, typename Value>
@@ -412,7 +412,7 @@ namespace pyosys {
 
 	static RTLIL::Const attribute_value(const AttributesView &view, const NameArg &name)
 	{
-		return export_attribute({view.target.owner, view.target.object}, view_name(view, name, false)).value_or(RTLIL::Const());
+		return AttrExport::one({view.target.owner, view.target.object}, view_name(view, name, false)).value_or(RTLIL::Const());
 	}
 
 	static void set_attribute_value(AttributesView view, const NameArg &name, const RTLIL::Const &value)

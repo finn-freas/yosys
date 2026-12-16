@@ -579,7 +579,7 @@ struct LibertyFrontend : public Frontend {
 				module->attributes[ID::area] = area->value;
 
 			for (auto &attr : attributes)
-				import_attribute(module, design->twines().add(attr), 1);
+				AttrImport::one(module, design->twines().add(attr), 1);
 
 			bool simple_comb_cell = true, has_inputs = false, has_outputs = false;
 

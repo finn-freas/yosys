@@ -163,9 +163,9 @@ struct ShowWorker
 
 		std::optional<RTLIL::Const> colorattr_value;
 		if (cell)
-			colorattr_value = export_attribute(cell, colorattr);
+			colorattr_value = AttrExport::one(cell, colorattr);
 		if (!colorattr_value && wire)
-			colorattr_value = export_attribute(wire, colorattr);
+			colorattr_value = AttrExport::one(wire, colorattr);
 		if (!colorattr_value)
 			return "";
 

@@ -411,7 +411,7 @@ struct RecoverModuleWorker {
                 new_wire = mod->addWire(new_name.name, gold_wire->width);
                 new_wire->start_offset = gold_wire->start_offset;
                 new_wire->upto = gold_wire->upto;
-                transfer_attributes(new_wire, gold_wire);
+                AttrTransfer::copy(new_wire, gold_wire);
                 for (int i = 0; i < new_wire->width; i++)
                     unused_bits.insert(SigBit(new_wire, i));
             }

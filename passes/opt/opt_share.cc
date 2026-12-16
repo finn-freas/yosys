@@ -203,7 +203,7 @@ void merge_operators(RTLIL::Module *module, RTLIL::Cell *mux, const std::vector<
 	}
 
 	for (const auto &p : ports)
-		absorb_attributes(shared_op, p.op);
+		AttrTransfer::absorb(shared_op, p.op);
 
 	for (const auto& p : ports) {
 		auto op = p.op;

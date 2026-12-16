@@ -120,17 +120,17 @@ static void run_ice40_opts(Module *module)
 				optimized_co.insert(sigmap(cell->getPort(ID::CO)[0]));
 				TwinePool &twines = module->twines();
 				IdString lut_name_attr = twines.add("\\SB_LUT4.name");
-				std::optional<Const> lut_name = export_attribute(cell, lut_name_attr);
+				std::optional<Const> lut_name = AttrExport::one(cell, lut_name_attr);
 				if (lut_name) {
 					module->rename(cell, lut_name->decode_string());
-					dict<IdString, RTLIL::Const> old_attr = ExportedAttributes(cell).to_dict();
+					dict<IdString, RTLIL::Const> old_attr = AttrExport::all(cell).to_dict();
 					old_attr.erase(ID::src);
 					for (auto &[name, value] : old_attr)
-						remove_attribute(cell, name);
+						AttrImport::remove(cell, name);
 					for (const auto &a : old_attr) {
 						std::string aname = twines.str(a.first);
 						if (aname.starts_with("\\SB_LUT4.\\"))
-							import_attribute(cell, twines.add(aname.substr(strlen("\\SB_LUT4."))), a.second);
+							AttrImport::one(cell, twines.add(aname.substr(strlen("\\SB_LUT4."))), a.second);
 						else if (a.first.in(lut_name_attr, ID::keep, ID::module_not_derived))
 							continue;
 						else if (aname.starts_with("\\SB_CARRY.\\"))

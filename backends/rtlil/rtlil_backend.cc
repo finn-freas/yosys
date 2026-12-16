@@ -139,7 +139,7 @@ void RTLIL_BACKEND::dump_attributes(std::ostream &f, std::string indent, AttrSou
 	const RTLIL::AttrObject *obj = source.object;
 	if (mode == DumpMode::Readable) {
 		for (IdString id : RTLIL::specialized_attributes)
-			if (std::optional<RTLIL::Const> value = export_attribute(source, id))
+			if (std::optional<RTLIL::Const> value = AttrExport::one(source, id))
 				dump_attribute(f, indent, design, id, *value, mode);
 	} else if (obj->attributes.has_src()) {
 		SrcRef id = obj->attributes.get_src();

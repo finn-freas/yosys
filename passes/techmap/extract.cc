@@ -44,8 +44,8 @@ public:
 	bool compareAttributes(const std::set<RTLIL::IdString> &attr, const RTLIL::detail::ModuleChild *needle, const RTLIL::detail::ModuleChild *haystack)
 	{
 		for (auto &it : attr) {
-			std::optional<RTLIL::Const> needle_value = needle ? export_attribute(needle, it) : std::nullopt;
-			std::optional<RTLIL::Const> haystack_value = haystack ? export_attribute(haystack, it) : std::nullopt;
+			std::optional<RTLIL::Const> needle_value = needle ? AttrExport::one(needle, it) : std::nullopt;
+			std::optional<RTLIL::Const> haystack_value = haystack ? AttrExport::one(haystack, it) : std::nullopt;
 			if (needle_value != haystack_value)
 				return false;
 		}

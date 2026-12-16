@@ -344,7 +344,7 @@ unmap:
 					default:
 						log_assert(!"unknown lut size");
 				}
-				transfer_attributes(lut_cell, cell_d);
+				AttrTransfer::copy(lut_cell, cell_d);
 				Wire *lut_out = module->addWire(NEW_ID);
 				lut_cell->setParam(ID::INIT, final_lut.first);
 				cell->setPort(ID::D, lut_out);

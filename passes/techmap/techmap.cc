@@ -222,7 +222,7 @@ struct TechmapWorker
 			IdString m_ref = module->twines().add(m_name_id);
 			RTLIL::Memory *m = module->addMemory(m_ref, it.second);
 			if (m->attributes.has_src())
-				absorb_attributes(m, src_cell);
+				AttrTransfer::absorb(m, src_cell);
 			memory_renames[old_m_id] = m_name_id;
 			design->select(module, m);
 		}
@@ -268,7 +268,7 @@ struct TechmapWorker
 					w->attributes.clear();
 				}
 				if (w->attributes.has_src())
-					absorb_attributes(w, src_cell);
+					AttrTransfer::absorb(w, src_cell);
 			}
 			design->select(module, w);
 
@@ -428,10 +428,10 @@ struct TechmapWorker
 			}
 
 			if (techmap_replace_cell) {
-				fill_attributes(c, src_cell);
+				AttrTransfer::fill(c, src_cell);
 				c->attributes.erase(ID::reprocess_after);
 			}
-			absorb_attributes(c, src_cell);
+			AttrTransfer::absorb(c, src_cell);
 		}
 
 		for (auto &it : tpl->connections()) {

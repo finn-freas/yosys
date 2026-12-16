@@ -495,36 +495,36 @@ std::optional<Const> search_for_attribute(const Mem &mem, IdString attr) {
 	// 3. attributes on data signal of a read or write port
 	// 4. attributes on address signal of a read or write port
 
-	if (auto value = export_attribute(&mem, attr))
+	if (auto value = AttrExport::one(&mem, attr))
 		return value;
 
 	for (auto &port: mem.rd_ports)
-		if (auto value = export_attribute({mem.module, &port}, attr))
+		if (auto value = AttrExport::one({mem.module, &port}, attr))
 			return value;
 	for (auto &port: mem.wr_ports)
-		if (auto value = export_attribute({mem.module, &port}, attr))
+		if (auto value = AttrExport::one({mem.module, &port}, attr))
 			return value;
 
 	for (auto &port: mem.rd_ports)
 		for (SigBit bit: port.data)
 			if (bit.is_wire())
-				if (auto value = export_attribute(bit.wire, attr))
+				if (auto value = AttrExport::one(bit.wire, attr))
 					return value;
 	for (auto &port: mem.wr_ports)
 		for (SigBit bit: port.data)
 			if (bit.is_wire())
-				if (auto value = export_attribute(bit.wire, attr))
+				if (auto value = AttrExport::one(bit.wire, attr))
 					return value;
 
 	for (auto &port: mem.rd_ports)
 		for (SigBit bit: port.addr)
 			if (bit.is_wire())
-				if (auto value = export_attribute(bit.wire, attr))
+				if (auto value = AttrExport::one(bit.wire, attr))
 					return value;
 	for (auto &port: mem.wr_ports)
 		for (SigBit bit: port.addr)
 			if (bit.is_wire())
-				if (auto value = export_attribute(bit.wire, attr))
+				if (auto value = AttrExport::one(bit.wire, attr))
 					return value;
 
 	return std::nullopt;

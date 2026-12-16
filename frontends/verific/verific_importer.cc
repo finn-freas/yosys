@@ -304,7 +304,7 @@ void VerificImporter::import_attributes(RTLIL::AttrObject *target, DesignObj *ob
 			continue;
 		RTLIL::Const value = verific_const(nullptr, attr->Value(), obj);
 		IdString name = module->twines().add(RTLIL::escape_id(attr->Key()));
-		import_attribute({module, target}, name, value);
+		AttrImport::one({module, target}, name, value);
 	}
 
 	if (nl) {
@@ -349,7 +349,7 @@ void VerificImporter::import_attributes(RTLIL::AttrObject *target, DesignObj *ob
 			if (nl->IsFromVerilog()) {
 				auto const value = verific_const(type_name, v, nl, false);
 
-				import_attribute({module, target}, module->twines().add(stringf("\\enum_value_%s", value.as_string())), RTLIL::escape_id(k));
+				AttrImport::one({module, target}, module->twines().add(stringf("\\enum_value_%s", value.as_string())), RTLIL::escape_id(k));
 			}
 #ifdef VERIFIC_VHDL_SUPPORT
 			else if (nl->IsFromVhdl()) {
@@ -362,7 +362,7 @@ void VerificImporter::import_attributes(RTLIL::AttrObject *target, DesignObj *ob
 						strncpy(q, p, l);
 						q[l] = '\0';
 						for(char *ptr = q; *ptr; ++ptr )*ptr = tolower(*ptr);
-						import_attribute({module, target}, module->twines().add(stringf("\\enum_value_%s", q)), RTLIL::escape_id(k));
+						AttrImport::one({module, target}, module->twines().add(stringf("\\enum_value_%s", q)), RTLIL::escape_id(k));
 					} else {
 						auto *q = p+1;
 						for (; *q != '"'; q++)
@@ -379,7 +379,7 @@ void VerificImporter::import_attributes(RTLIL::AttrObject *target, DesignObj *ob
 							auto q = (char*)malloc(l+1-2);
 							strncpy(q, p+1, l-2);
 							q[l-2] = '\0';
-							import_attribute({module, target}, module->twines().add(stringf("\\enum_value_%s", q)), RTLIL::escape_id(k));
+							AttrImport::one({module, target}, module->twines().add(stringf("\\enum_value_%s", q)), RTLIL::escape_id(k));
 							free(q);
 						}
 					}
@@ -1123,7 +1123,7 @@ bool VerificImporter::import_netlist_instance_cells(Instance *inst, RTLIL::IdStr
 		current_case = &proc->root_case;
 
 		RTLIL::SwitchRule *sw = new RTLIL::SwitchRule(module);
-		absorb_attributes(sw, proc);
+		AttrTransfer::absorb(sw, proc);
 		sw->signal = sig_select;
 		sw->signal_src = src;
 		current_case->switches.push_back(sw);

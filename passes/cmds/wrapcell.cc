@@ -266,7 +266,7 @@ struct WrapcellPass : Pass {
 
 				for (auto rule : attributes) {
 					if (rule.value_fmt.empty()) {
-						import_attribute(subm, rule.name, RTLIL::Const(1));
+						AttrImport::one(subm, rule.name, RTLIL::Const(1));
 					} else {
 						std::optional<std::string> value = format_with_params(d->twines(), rule.value_fmt, cell->parameters, context);
 
@@ -275,9 +275,9 @@ struct WrapcellPass : Pass {
 									  cell, module);
 
 						if (value->empty())
-							remove_attribute(subm, rule.name);
+							AttrImport::remove(subm, rule.name);
 						else
-							import_attribute(subm, rule.name, RTLIL::Const(value.value()));
+							AttrImport::one(subm, rule.name, RTLIL::Const(value.value()));
 					}
 				}
 

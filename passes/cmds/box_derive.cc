@@ -108,13 +108,13 @@ struct BoxDerivePass : Pass {
 					log_assert(derived && "Failed to derive module\n");
 					log("derived %s\n", d->twines().str(derived_type));
 
-					std::optional<RTLIL::Const> naming_value = export_attribute(derived, naming_attr_ref);
+					std::optional<RTLIL::Const> naming_value = AttrExport::one(derived, naming_attr_ref);
 					if (naming_value) {
 						std::string new_name = RTLIL::escape_id(naming_value->decode_string());
 						if (new_name.empty() || new_name[0] != '\\')
 							log_error("Derived module %s cannot be renamed to private name %s.\n",
 									  derived, RTLIL::unescape_id(new_name));
-						remove_attribute(derived, naming_attr_ref);
+						AttrImport::remove(derived, naming_attr_ref);
 						d->rename(derived, std::move(new_name));
 					}
 

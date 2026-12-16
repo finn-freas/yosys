@@ -38,7 +38,7 @@ void manufacture_info(InputType flop, OutputType& info, FfInitVals *initvals) {
 	if constexpr (have_cell) {
 		info.sig_q = cell->getPort(ID::Q);
 		info.width = GetSize(info.sig_q);
-		transfer_attributes(&info, cell);
+		AttrTransfer::copy(&info, cell);
 		if (initvals)
 			info.val_init = (*initvals)(info.sig_q);
 	}
@@ -359,7 +359,7 @@ FfData FfData::slice(const std::vector<int> &bits) {
 	res.pol_clr = pol_clr;
 	res.pol_set = pol_set;
 	RTLIL::PlainAttributeAccess::of(res.attributes) = RTLIL::PlainAttributeAccess::of(attributes);
-	slice_attributes(&res, this, bits);
+	AttrTransfer::slice(&res, this, bits);
 	std::optional<Const::Builder> arst_bits;
 	if (has_arst)
 		arst_bits.emplace(bits.size());
@@ -749,7 +749,7 @@ Cell *FfData::emit() {
 			}
 		}
 	}
-	transfer_attributes(cell, this);
+	AttrTransfer::copy(cell, this);
 	return cell;
 }
 

@@ -267,7 +267,7 @@ struct JnyWriter
         if (_include_attributes) {
             f << ",\n" << _indent << "  \"attributes\": {\n";
 
-            write_prams(ExportedAttributes(mod), indent_level + 2);
+            write_prams(AttrExport::all(mod), indent_level + 2);
 
             f << "\n";
             f << _indent << "  }";
@@ -392,7 +392,7 @@ struct JnyWriter
         if (_include_attributes) {
             f << ",\n" << _indent << "    \"attributes\": {\n";
 
-            write_prams(ExportedAttributes(cell), indent_level + 2);
+            write_prams(AttrExport::all(cell), indent_level + 2);
 
             f << "\n";
             f << _indent << "    }";

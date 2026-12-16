@@ -430,14 +430,14 @@ static void dfflibmap(cell_mappings_t &cell_mappings, RTLIL::Design *design, RTL
 		IdString cell_name = cell->name;
 		auto cell_connections = cell->connections();
 		RTLIL::AttrObject attributes;
-		transfer_attributes({module, &attributes}, cell);
+		AttrTransfer::copy({module, &attributes}, cell);
 
 		module->remove(cell);
 
 		cell_mapping &cm = cell_mappings[cell_type];
 		RTLIL::Cell *new_cell = module->addCell(cell_name, twines.add(cm.cell_name));
 
-		transfer_attributes(new_cell, {module, &attributes});
+		AttrTransfer::copy(new_cell, {module, &attributes});
 
 		bool has_q = false, has_qn = false;
 		for (auto &port : cm.ports) {

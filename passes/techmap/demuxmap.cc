@@ -59,17 +59,17 @@ struct DemuxmapPass : public Pass {
 			for (int i = 0; i < 1 << GetSize(sel); i++) {
 				if (width == 1 && data == State::S1) {
 					RTLIL::Cell *eq_cell = module->addEq(NEW_ID, sel, Const(i, GetSize(sel)), out[i]);
-					absorb_attributes(eq_cell, cell);
+					AttrTransfer::absorb(eq_cell, cell);
 				} else {
 					Wire *eq = module->addWire(NEW_ID);
 					RTLIL::Cell *eq_cell = module->addEq(NEW_ID, sel, Const(i, GetSize(sel)), eq);
-					absorb_attributes(eq_cell, cell);
+					AttrTransfer::absorb(eq_cell, cell);
 					RTLIL::Cell *mux = module->addMux(NEW_ID,
 							Const(State::S0, width),
 							data,
 							eq,
 							out.extract(i*width, width));
-					absorb_attributes(mux, cell);
+					AttrTransfer::absorb(mux, cell);
 				}
 			}
 

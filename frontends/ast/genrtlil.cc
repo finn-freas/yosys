@@ -47,7 +47,7 @@ static void import_ast_attributes(RTLIL::AttrObject *obj, const AstNode *node)
 	for (auto &attr : node->attributes) {
 		if (attr.second->type != AST_CONSTANT)
 			node->input_error("Attribute `%s' with non-constant value!\n", attr_name_str(attr.first));
-		import_attribute({current_module, obj}, attr.first, attr.second->asAttrConst());
+		AttrImport::one({current_module, obj}, attr.first, attr.second->asAttrConst());
 	}
 }
 

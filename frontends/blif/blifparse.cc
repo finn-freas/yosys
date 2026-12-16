@@ -341,7 +341,7 @@ void parse_blif(RTLIL::Design *design, std::istream &f, IdString dff_name, int a
 						err_reason = stringf("No object to attach .attr too.");
 						goto error_with_reason;
 					}
-					import_attribute({module, attr_obj}, id_n, const_v);
+					AttrImport::one({module, attr_obj}, id_n, const_v);
 				} else {
 					if (obj_parameters == nullptr) {
 						err_reason = stringf("No object to attach .param too.");

@@ -56,9 +56,9 @@ static void do_setunset(RTLIL::Design *design, AttrTarget target, const std::vec
 {
 	for (auto &item : list) {
 		if (!item.unset)
-			import_attribute(target, design->twines().add(item.name), item.value);
+			AttrImport::one(target, design->twines().add(item.name), item.value);
 		else if (IdString id = design->twines().find(item.name); id != IdString::Null)
-			remove_attribute(target, id);
+			AttrImport::remove(target, id);
 	}
 }
 

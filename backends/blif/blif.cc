@@ -486,7 +486,7 @@ struct BlifDumper
 			if (config->cname_mode)
 				f << stringf(".cname %s\n", str(cell->name));
 			if (config->attr_mode)
-				dump_params(".attr", ExportedAttributes(cell));
+				dump_params(".attr", AttrExport::all(cell));
 			if (config->param_mode)
 				dump_params(".param", cell->parameters);
 
@@ -495,7 +495,7 @@ struct BlifDumper
 				if (config->iname_mode)
 					f << stringf(".cname %s\n", str(cell->name));
 				if (config->iattr_mode)
-					dump_params(".attr", ExportedAttributes(cell));
+					dump_params(".attr", AttrExport::all(cell));
 			}
 		}
 

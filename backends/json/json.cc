@@ -149,7 +149,7 @@ struct JsonWriter
 	void write_attributes(AttrSource obj, bool for_module=false)
 	{
 		bool first = true;
-		for (auto &[name, value] : ExportedAttributes(obj))
+		for (auto &[name, value] : AttrExport::all(obj))
 			write_parameter(first, for_module, name, value);
 	}
 

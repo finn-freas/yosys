@@ -332,16 +332,16 @@ struct FlattenWorker
 			scopeinfo = module->addCell(NEW_ID, ID($scopeinfo));
 			scopeinfo->setParam(ID::TYPE, RTLIL::Const("module"));
 
-			for (auto &[name, value] : ExportedAttributes(cell))
+			for (auto &[name, value] : AttrExport::all(cell))
 			{
 				if (name == ID::hdlname)
 					scopeinfo->attributes[ID::hdlname] = value;
 				else
-					import_attribute(scopeinfo, design->twines().add(stringf("\\cell_%s", design->twines().unescaped_str(name))), value);
+					AttrImport::one(scopeinfo, design->twines().add(stringf("\\cell_%s", design->twines().unescaped_str(name))), value);
 			}
 
-			for (auto &[name, value] : ExportedAttributes(tpl))
-				import_attribute(scopeinfo, design->twines().add(stringf("\\module_%s", design->twines().unescaped_str(name))), value);
+			for (auto &[name, value] : AttrExport::all(tpl))
+				AttrImport::one(scopeinfo, design->twines().add(stringf("\\module_%s", design->twines().unescaped_str(name))), value);
 
 			scopeinfo->attributes.emplace(ID::module, RTLIL::Const(tpl->name.unescape()));
 		}

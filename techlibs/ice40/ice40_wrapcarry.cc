@@ -56,12 +56,12 @@ void create_ice40_wrapcarry(Ice40Wrapcarry &pm, const Ice40Wrapcarry::Match &st)
 	cell->setParam(ID::LUT, st.lut->getParam(ID(LUT_INIT)));
 
 	TwinePool &twines = cell->twines();
-	for (auto &entry : ExportedAttributes(st.carry))
-		import_attribute(cell, twines.add(stringf("\\SB_CARRY.%s", twines.str(entry.name))), entry.value);
-	for (auto &entry : ExportedAttributes(st.lut))
-		import_attribute(cell, twines.add(stringf("\\SB_LUT4.%s", twines.str(entry.name))), entry.value);
+	for (auto &entry : AttrExport::all(st.carry))
+		AttrImport::one(cell, twines.add(stringf("\\SB_CARRY.%s", twines.str(entry.name))), entry.value);
+	for (auto &entry : AttrExport::all(st.lut))
+		AttrImport::one(cell, twines.add(stringf("\\SB_LUT4.%s", twines.str(entry.name))), entry.value);
 	cell->attributes.set_src(st.carry->attributes.has_src() ? st.carry->attributes.get_src() : st.lut->attributes.get_src());
-	import_attribute(cell, twines.add("\\SB_LUT4.name"), Const(st.lut->name.str()));
+	AttrImport::one(cell, twines.add("\\SB_LUT4.name"), Const(st.lut->name.str()));
 	if (st.carry->attributes.get_bool(ID::keep) || st.lut->attributes.get_bool(ID::keep))
 		cell->attributes[ID::keep] = true;
 
@@ -124,7 +124,7 @@ struct Ice40WrapCarryPass : public Pass {
 					module->swap_names(carry, cell);
 					TwinePool &twines = module->twines();
 					IdString lut_name_attr = twines.add("\\SB_LUT4.name");
-					std::optional<Const> lut_name = export_attribute(cell, lut_name_attr);
+					std::optional<Const> lut_name = AttrExport::one(cell, lut_name_attr);
 					auto lut = lut_name
 						? module->addCell(lut_name->decode_string(), ID($lut))
 						: module->addCell(NEW_ID, ID($lut));
@@ -136,12 +136,12 @@ struct Ice40WrapCarryPass : public Pass {
 
 					carry->attributes.set_src(cell->attributes.get_src());
 					lut->attributes.set_src(cell->attributes.get_src());
-					for (const auto &[name, value] : ExportedAttributes(cell)) {
+					for (const auto &[name, value] : AttrExport::all(cell)) {
 						std::string aname = twines.str(name);
 						if (aname.starts_with("\\SB_CARRY.\\"))
-							import_attribute(carry, twines.add(aname.substr(strlen("\\SB_CARRY."))), value);
+							AttrImport::one(carry, twines.add(aname.substr(strlen("\\SB_CARRY."))), value);
 						else if (aname.starts_with("\\SB_LUT4.\\"))
-							import_attribute(lut, twines.add(aname.substr(strlen("\\SB_LUT4."))), value);
+							AttrImport::one(lut, twines.add(aname.substr(strlen("\\SB_LUT4."))), value);
 						else if (name.in(lut_name_attr, ID::keep, ID::module_not_derived, ID::src))
 							continue;
 						else

@@ -214,7 +214,7 @@ struct SnippetSwCache
 
 void apply_attrs(RTLIL::Cell *cell, const RTLIL::SwitchRule *sw, const RTLIL::CaseRule *cs)
 {
-	transfer_attributes(cell, sw);
+	AttrTransfer::copy(cell, sw);
 	if (cs->attributes.has_src())
 		cell->attributes.set_src(cs->attributes.get_src());
 }
@@ -239,7 +239,7 @@ struct MuxGenContext
 		sstr << "$procmux$" << (mod->twines().next_autoidx());
 
 		RTLIL::Wire *cmp_wire = mod->addWire(sstr.str() + "_CMP", 0);
-		absorb_attributes(cmp_wire, sw);
+		AttrTransfer::absorb(cmp_wire, sw);
 
 		for (auto comp : *compare)
 		{
@@ -545,7 +545,7 @@ RTLIL::SigSpec signal_to_mux_tree(MuxTreeContext ctx)
 			if (!case_sources.empty())
 				mux->attributes.set_src(ctx.mod->srcs().merge(std::span<const SrcRef>{case_sources}));
 			log_assert(mux->getPort(ID::Y).is_wire());
-			transfer_specialized(mux->getPort(ID::Y).as_wire(), mux);
+			AttrTransfer::copy_specialized(mux->getPort(ID::Y).as_wire(), mux);
 		}
 	}
 

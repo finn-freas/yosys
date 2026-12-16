@@ -929,7 +929,7 @@ struct CxxrtlWorker {
 
 	void dump_attrs(AttrSource source)
 	{
-		for (auto &[name, value] : ExportedAttributes(source)) {
+		for (auto &[name, value] : AttrExport::all(source)) {
 			f << indent << "// " << design->twines().str(name) << ": ";
 			if (value.flags & RTLIL::CONST_FLAG_STRING) {
 				f << value.decode_string();
@@ -1264,7 +1264,7 @@ struct CxxrtlWorker {
 			f << indent << "if (performer) {\n";
 			inc_indent();
 				f << indent << "static const metadata_map attributes = ";
-				dump_metadata_map(ExportedAttributes(cell).to_dict());
+				dump_metadata_map(AttrExport::all(cell).to_dict());
 				f << ";\n";
 				f << indent << "performer->on_print(formatter, attributes);\n";
 			dec_indent();
@@ -1321,7 +1321,7 @@ struct CxxrtlWorker {
 			f << indent << "if (performer) {\n";
 			inc_indent();
 				f << indent << "static const metadata_map attributes = ";
-				dump_metadata_map(ExportedAttributes(cell).to_dict());
+				dump_metadata_map(AttrExport::all(cell).to_dict());
 				f << ";\n";
 				if (cell->type == ID($print)) {
 					f << indent << "performer->on_print(formatter, attributes);\n";
@@ -2362,7 +2362,7 @@ struct CxxrtlWorker {
 
 	void dump_debug_attrs(AttrSource source, bool serialize = true)
 	{
-		dict<RTLIL::IdString, RTLIL::Const> attributes = ExportedAttributes(source).to_dict();
+		dict<RTLIL::IdString, RTLIL::Const> attributes = AttrExport::all(source).to_dict();
 		// Inherently necessary to get access to the object, so a waste of space to emit.
 		attributes.erase(ID::hdlname);
 		// Internal Yosys attribute that should be removed but isn't.
@@ -2700,7 +2700,7 @@ struct CxxrtlWorker {
 						f << "::create(" << escape_cxx_string(get_hdl_name(cell)) << ", ";
 						dump_metadata_map(cell->parameters);
 						f << ", ";
-						dump_metadata_map(ExportedAttributes(cell).to_dict());
+						dump_metadata_map(AttrExport::all(cell).to_dict());
 						f << ");\n";
 					} else {
 						f << indent << mangle(cell_module) << " " << mangle(cell) << " {interior()};\n";

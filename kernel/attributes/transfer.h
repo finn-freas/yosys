@@ -5,14 +5,16 @@
 
 YOSYS_NAMESPACE_BEGIN
 
-void transfer_specialized(AttrTarget target, AttrSource source);
-void transfer_attributes(AttrTarget target, AttrSource source);
-void absorb_specialized(AttrTarget target, AttrSource source);
-void absorb_attributes(AttrTarget target, AttrSource source);
-void fill_specialized(AttrTarget target, AttrSource source);
-void fill_attributes(AttrTarget target, AttrSource source);
-void slice_specialized(AttrTarget part, AttrSource whole, const std::vector<int> &bits);
-void slice_attributes(AttrTarget part, AttrSource whole, const std::vector<int> &bits);
+namespace AttrTransfer {
+	void copy_specialized(AttrTarget target, AttrSource source);
+	void copy(AttrTarget target, AttrSource source);
+	void absorb_specialized(AttrTarget target, AttrSource source);
+	void absorb(AttrTarget target, AttrSource source);
+	void fill_specialized(AttrTarget target, AttrSource source);
+	void fill(AttrTarget target, AttrSource source);
+	void slice_specialized(AttrTarget part, AttrSource whole, const std::vector<int> &bits);
+	void slice(AttrTarget part, AttrSource whole, const std::vector<int> &bits);
+}
 
 YOSYS_NAMESPACE_END
 

@@ -14,14 +14,14 @@ namespace RTLIL {
 	{
 		IdString id;
 		consteval ConstantPlainAttributeName(const IdString &name) :
-			id(name) // Accepts only constant names like ID::keep; for a name held in a variable, use import_attribute or export_attribute.
+			id(name) // Accepts only constant names like ID::keep; for a name held in a variable, use AttrImport::one or AttrExport::one.
 		{
 			if (is_specialized_attribute(id))
-				attribute_not_stored_in_dictionary(); // Use get_src() and set_src(), or import_attribute and export_attribute.
+				attribute_not_stored_in_dictionary(); // Use get_src() and set_src(), or AttrImport::one and AttrExport::one.
 		}
 
 		template<RuntimeAttributeName Name>
-		[[deprecated("Use a constant name like ID::keep, or import_attribute, export_attribute and remove_attribute for a name held in a variable.")]]
+		[[deprecated("Use a constant name like ID::keep, or AttrImport::one, AttrExport::one and AttrImport::remove for a name held in a variable.")]]
 		ConstantPlainAttributeName(Name &&name) : id(name) { log_assert(!is_specialized_attribute(id)); }
 	};
 }
@@ -35,7 +35,7 @@ struct RTLIL::Attributes
 	Attributes() = default;
 	Attributes(const Attributes &) = default;
 	Attributes(Attributes &&) = default;
-	[[deprecated("Use import_attributes or transfer_attributes.")]]
+	[[deprecated("Use AttrImport::all or AttrTransfer::copy.")]]
 	Attributes &operator=(Dict entries) { entries_ = std::move(entries); return *this; }
 
 	RTLIL::Const &operator[](ConstantPlainAttributeName name) { return entries_[name.id]; }
@@ -66,7 +66,7 @@ struct RTLIL::Attributes
 	iterator find(ConstantPlainAttributeName name) { return entries_.find(name.id); }
 	const_iterator find(ConstantPlainAttributeName name) const { return entries_.find(name.id); }
 	iterator erase(iterator it) { return entries_.erase(it); }
-	[[deprecated("Use emplace with a constant name like ID::keep, or import_attribute for a name held in a variable.")]]
+	[[deprecated("Use emplace with a constant name like ID::keep, or AttrImport::one for a name held in a variable.")]]
 	std::pair<iterator, bool> insert(const std::pair<RTLIL::IdString, RTLIL::Const> &entry) { log_assert(!is_specialized_attribute(entry.first)); return entries_.insert(entry); }
 	iterator begin() { return entries_.begin(); }
 	iterator end() { return entries_.end(); }

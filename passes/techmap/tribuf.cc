@@ -102,7 +102,7 @@ class TribufCells {
 					tribuf->setParam(ID::WIDTH, GetSize(y));
 			} else {
 				tribuf = module->addTribuf(NEW_ID, a, en, y);
-				transfer_attributes(tribuf, cell);
+				AttrTransfer::copy(tribuf, cell);
 			}
 			cells[sigmap(y)].push_back(tribuf);
 		}
@@ -152,7 +152,7 @@ class TribufCells {
 			slice_a.append(a[y_index.at(bit)]);
 
 		Cell *sliced = module->addTribuf(NEW_ID, slice_a, cell->getPort(ID::EN), slice);
-		transfer_attributes(sliced, cell);
+		AttrTransfer::copy(sliced, cell);
 		return sliced;
 	}
 
@@ -276,7 +276,7 @@ struct TribufWorker {
 			std::string name = stringf("$tribuf_conflict$%s", cell);
 			auto assert_cell = module->addAssert(name, module->Not(NEW_ID, conflict), SigSpec(true));
 
-			absorb_attributes(assert_cell, cell);
+			AttrTransfer::absorb(assert_cell, cell);
 			assert_cell->attributes.set_bool(ID::keep);
 
 			module->design->scratchpad_set_bool("tribuf.added_something", true);

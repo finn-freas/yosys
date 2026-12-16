@@ -76,7 +76,7 @@ struct BmuxmapPass : public Pass {
 					module->addEq(NEW_ID, sel, SigSpec(val, GetSize(sel)), new_s[val]);
 				}
 				RTLIL::Cell *pmux = module->addPmux(NEW_ID, new_a, data, new_s, new_data);
-				absorb_attributes(pmux, cell);
+				AttrTransfer::absorb(pmux, cell);
 				data = new_data;
 			}
 			else
@@ -89,7 +89,7 @@ struct BmuxmapPass : public Pass {
 							data.extract(i*2+width, width),
 							sel[idx],
 							new_data.extract(i, width));
-						absorb_attributes(mux, cell);
+						AttrTransfer::absorb(mux, cell);
 					}
 					data = new_data;
 				}

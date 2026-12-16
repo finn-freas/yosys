@@ -416,7 +416,7 @@ struct FsmExtractWorker
 		fsm_cell->setPort(ID::CTRL_IN, ctrl_in);
 		fsm_cell->setPort(ID::CTRL_OUT, ctrl_out);
 		fsm_cell->parameters[ID::NAME] = RTLIL::Const(wire->name.str());
-		transfer_attributes(fsm_cell, wire);
+		AttrTransfer::copy(fsm_cell, wire);
 		if(fsm_cell->attributes.has(ID::hdlname)) {
 			auto hdlname = fsm_cell->attributes.get_hdlname();
 			hdlname.pop_back();

@@ -64,7 +64,7 @@ struct FmcombineWorker
 	{
 		Cell *c = module->addCell(cell->name.str() + suffix, cell->type);
 		c->parameters = cell->parameters;
-		transfer_attributes(c, cell);
+		AttrTransfer::copy(c, cell);
 
 		if (cell->is_mem_cell())
 			c->parameters[ID::MEMID] = cell->parameters[ID::MEMID].decode_string() + suffix;
@@ -85,7 +85,7 @@ struct FmcombineWorker
 
 		Cell *c = module->addCell(cell->name.str() + "_combined", sub_worker.combined_type);
 		// c->parameters = cell->parameters;
-		transfer_attributes(c, cell);
+		AttrTransfer::copy(c, cell);
 
 		for (auto &conn : cell->connections()) {
 			c->setPort(design->twines().str(conn.first) + "_gold", import_sig(conn.second, "_gold"));
@@ -367,8 +367,8 @@ struct FmcombinePass : public Pass {
 		IdString combined_cell_name = module->uniquify(stringf("\\%s_%s", gold_cell, gate_cell));
 
 		Cell *cell = module->addCell(combined_cell_name, worker.combined_type);
-		transfer_attributes(cell, gold_cell);
-		absorb_attributes(cell, gate_cell);
+		AttrTransfer::copy(cell, gold_cell);
+		AttrTransfer::absorb(cell, gate_cell);
 
 		log("Combining cells %s and %s in module %s into new cell %s.\n", gold_cell, gate_cell, module, cell);
 

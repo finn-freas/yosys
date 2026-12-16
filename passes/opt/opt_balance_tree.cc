@@ -98,7 +98,7 @@ struct OptBalanceTreeWorker {
 			Cell* new_cell = module->addCell(NEW_ID, cell_type);
 
 			// Copy attributes from reference cell
-			transfer_attributes(new_cell, cell);
+			AttrTransfer::copy(new_cell, cell);
 
 			// Create output wire
 			int out_width = cell->getParam(ID::Y_WIDTH).as_int();
@@ -133,7 +133,7 @@ struct OptBalanceTreeWorker {
 		Cell* new_cell = module->addCell(NEW_ID, cell_type);
 
 		// Copy attributes from reference cell
-		transfer_attributes(new_cell, cell);
+		AttrTransfer::copy(new_cell, cell);
 
 		// Create output wire
 		int out_width = cell->getParam(ID::Y_WIDTH).as_int();

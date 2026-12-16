@@ -752,7 +752,7 @@ grow_read_ports:;
 				bool exists = std::get<0>(term);
 				IdString key = std::get<1>(term);
 				const Const &value = std::get<2>(term);
-				std::optional<Const> attr = export_attribute(&mem, key);
+				std::optional<Const> attr = AttrExport::one(&mem, key);
 				if (!attr) {
 					if (exists)
 						continue;
@@ -1130,7 +1130,7 @@ void handle_memory(Mem &mem, const rules_t &rules, FfInitVals *initvals)
 					bool exists = std::get<0>(term);
 					IdString key = std::get<1>(term);
 					const Const &value = std::get<2>(term);
-					std::optional<Const> attr = export_attribute(&mem, key);
+					std::optional<Const> attr = AttrExport::one(&mem, key);
 					if (!attr) {
 						if (exists)
 							continue;

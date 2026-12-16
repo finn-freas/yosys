@@ -84,15 +84,15 @@ public:
 
 	std::string compare_attributes(const RTLIL::AttrObject *a, const RTLIL::AttrObject *b)
 	{
-		for (auto &[name, value] : ExportedAttributes({mod_a, a})) {
-			std::optional<RTLIL::Const> in_b = export_attribute({mod_b, b}, bridge.a_to_b(name));
+		for (auto &[name, value] : AttrExport::all({mod_a, a})) {
+			std::optional<RTLIL::Const> in_b = AttrExport::one({mod_b, b}, bridge.a_to_b(name));
 			if (!in_b)
 				return "missing attribute " + std::string(mod_a->twines().unescaped_str(name)) + " in second design";
 			if (value != *in_b)
 				return "attribute " + std::string(mod_a->twines().unescaped_str(name)) + " mismatch: " + log_const(value) + " != " + log_const(*in_b);
 		}
-		for (auto &[name, value] : ExportedAttributes({mod_b, b}))
-			if (!export_attribute({mod_a, a}, bridge.b_to_a(name)))
+		for (auto &[name, value] : AttrExport::all({mod_b, b}))
+			if (!AttrExport::one({mod_a, a}, bridge.b_to_a(name)))
 				return "missing attribute " + std::string(mod_b->twines().unescaped_str(name)) + " in first design";
 		return "";
 	}

@@ -10,7 +10,7 @@ static void import_src(AttrTarget target, const RTLIL::Const &value)
 	target.object->attributes.set_src(target.owner->srcs().add_parsed(value.decode_string()));
 }
 
-void import_attribute(AttrTarget target, RTLIL::IdString id, const RTLIL::Const &value)
+void AttrImport::one(AttrTarget target, RTLIL::IdString id, const RTLIL::Const &value)
 {
 	if (id == ID::src)
 		import_src(target, value);
@@ -18,7 +18,7 @@ void import_attribute(AttrTarget target, RTLIL::IdString id, const RTLIL::Const 
 		RTLIL::PlainAttributeAccess::of(target.object->attributes)[id] = value;
 }
 
-void import_attributes(AttrTarget target, dict<RTLIL::IdString, RTLIL::Const> attributes)
+void AttrImport::all(AttrTarget target, dict<RTLIL::IdString, RTLIL::Const> attributes)
 {
 	auto &plain = RTLIL::PlainAttributeAccess::of(target.object->attributes);
 	target.object->attributes.set_src(SrcRef::Null);
@@ -29,10 +29,10 @@ void import_attributes(AttrTarget target, dict<RTLIL::IdString, RTLIL::Const> at
 	plain.clear();
 	plain.reserve(attributes.size());
 	for (auto &[id, value] : reversed(attributes))
-		import_attribute(target, id, value);
+		AttrImport::one(target, id, value);
 }
 
-void remove_attribute(AttrTarget target, RTLIL::IdString id)
+void AttrImport::remove(AttrTarget target, RTLIL::IdString id)
 {
 	if (id == ID::src)
 		target.object->attributes.set_src(SrcRef::Null);
@@ -40,7 +40,7 @@ void remove_attribute(AttrTarget target, RTLIL::IdString id)
 		RTLIL::PlainAttributeAccess::of(target.object->attributes).erase(id);
 }
 
-std::optional<RTLIL::Const> export_attribute(AttrSource source, RTLIL::IdString id)
+std::optional<RTLIL::Const> AttrExport::one(AttrSource source, RTLIL::IdString id)
 {
 	if (id == ID::src) {
 		if (!source.object->attributes.has_src())
@@ -54,10 +54,10 @@ std::optional<RTLIL::Const> export_attribute(AttrSource source, RTLIL::IdString 
 	return it->second;
 }
 
-ExportedAttributes::ExportedAttributes(AttrSource source)
+AttrExport::View::View(AttrSource source)
 {
 	for (RTLIL::IdString id : RTLIL::specialized_attributes)
-		if (std::optional<RTLIL::Const> value = export_attribute(source, id))
+		if (std::optional<RTLIL::Const> value = AttrExport::one(source, id))
 			specialized_values.emplace_back(id, std::move(*value));
 	const auto &plain = RTLIL::PlainAttributeAccess::of(source.object->attributes);
 	entries.reserve(specialized_values.size() + plain.size());
@@ -67,7 +67,7 @@ ExportedAttributes::ExportedAttributes(AttrSource source)
 		entries.push_back({id, value});
 }
 
-dict<RTLIL::IdString, RTLIL::Const> ExportedAttributes::to_dict() const
+dict<RTLIL::IdString, RTLIL::Const> AttrExport::View::to_dict() const
 {
 	dict<RTLIL::IdString, RTLIL::Const> result;
 	for (auto &[name, value] : reversed(entries))

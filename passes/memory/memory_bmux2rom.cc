@@ -62,7 +62,7 @@ struct MemoryBmux2RomPass : public Pass {
 
 				// Ok, let's do it.
 				Mem mem(module, NEW_ID, width, 0, 1 << abits);
-				transfer_attributes(&mem, cell);
+				AttrTransfer::copy(&mem, cell);
 
 				MemInit init;
 				init.addr = 0;

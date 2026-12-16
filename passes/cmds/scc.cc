@@ -367,7 +367,7 @@ struct SccPass : public Pass {
 						Const attr_value(attr_valstr);
 
 						for (auto cell : cells)
-							import_attribute(cell, attr_name, attr_value);
+							AttrImport::one(cell, attr_name, attr_value);
 					}
 
 					scc_counter++;

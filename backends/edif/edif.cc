@@ -441,7 +441,7 @@ struct EdifBackend : public Backend {
 				if (wire->width == 1) {
 					*f << stringf("          (port %s (direction %s)", EDIF_DEF(wire->name), dir);
 					if (attr_properties)
-						for (auto &[name, value] : ExportedAttributes(wire))
+						for (auto &[name, value] : AttrExport::all(wire))
 							add_prop(name, value);
 					*f << ")\n";
 					RTLIL::SigSpec sig = sigmap(RTLIL::SigSpec(wire));
@@ -452,7 +452,7 @@ struct EdifBackend : public Backend {
 					b[wire->upto ? 1 : 0] = wire->start_offset + GetSize(wire) - 1;
 					*f << stringf("          (port (array %s %d) (direction %s)", EDIF_DEFR(wire->name, port_rename, b[0], b[1]), wire->width, dir);
 					if (attr_properties)
-						for (auto &[name, value] : ExportedAttributes(wire))
+						for (auto &[name, value] : AttrExport::all(wire))
 							add_prop(name, value);
 
 					*f << ")\n";
@@ -478,7 +478,7 @@ struct EdifBackend : public Backend {
 				for (auto &p : cell->parameters)
 					add_prop(p.first, p.second);
 				if (attr_properties)
-					for (auto &[name, value] : ExportedAttributes(cell))
+					for (auto &[name, value] : AttrExport::all(cell))
 						add_prop(name, value);
 
 				*f << stringf(")\n");
@@ -548,7 +548,7 @@ struct EdifBackend : public Backend {
 				}
 				*f << stringf("            )");
 				if (attr_properties && sig.wire != NULL)
-					for (auto &[name, value] : ExportedAttributes(sig.wire))
+					for (auto &[name, value] : AttrExport::all(sig.wire))
 						add_prop(name, value);
 				*f << stringf("\n          )\n");
 			}
@@ -582,7 +582,7 @@ struct EdifBackend : public Backend {
 						*f << stringf("            )");
 
 						if (attr_properties && raw_sig.wire != NULL)
-							for (auto &[name, value] : ExportedAttributes(raw_sig.wire))
+							for (auto &[name, value] : AttrExport::all(raw_sig.wire))
 								add_prop(name, value);
 
 						*f << stringf("\n          )\n");

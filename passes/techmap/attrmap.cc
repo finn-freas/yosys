@@ -149,7 +149,7 @@ dict<IdString, RTLIL::Const> attrmap_apply(RTLIL::Design *design, string objname
 
 void attrmap_apply(RTLIL::Design *design, string objname, vector<std::unique_ptr<AttrmapAction>> &actions, AttrTarget target)
 {
-	import_attributes(target, attrmap_apply(design, objname, actions, ExportedAttributes({target.owner, target.object}).to_dict()));
+	AttrImport::all(target, attrmap_apply(design, objname, actions, AttrExport::all({target.owner, target.object}).to_dict()));
 }
 
 void log_attrmap_paramap_options()

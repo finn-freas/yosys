@@ -155,12 +155,12 @@ struct CutpointPass : public Pass {
 					auto scopeinfo = module->addCell(NEW_ID, ID($scopeinfo));
 					scopeinfo->setParam(ID::TYPE, RTLIL::Const("blackbox"));
 
-					for (auto &[name, value] : ExportedAttributes(cell))
+					for (auto &[name, value] : AttrExport::all(cell))
 					{
 						if (name == ID::hdlname)
 							scopeinfo->attributes[ID::hdlname] = value;
 						else
-							import_attribute(scopeinfo, design->twines().add(stringf("\\cell_%s", design->twines().unescaped_str(name))), value);
+							AttrImport::one(scopeinfo, design->twines().add(stringf("\\cell_%s", design->twines().unescaped_str(name))), value);
 					}
 				}
 

@@ -515,7 +515,7 @@ struct WreduceWorker
 			std::vector<int> bits;
 			for (int i = 0; i < GetSize(nw); i++)
 				bits.push_back(i);
-			slice_attributes(nw, w, bits);
+			AttrTransfer::slice(nw, w, bits);
 			module->connect(nw, SigSpec(w).extract(0, GetSize(nw)));
 			module->swap_names(w, nw);
 		}

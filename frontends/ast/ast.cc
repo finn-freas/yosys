@@ -1381,7 +1381,7 @@ static RTLIL::Module *process_module(RTLIL::Design *design, AstNode *ast, bool d
 			log_assert((bool)attr.second.get());
 			if (attr.second->type != AST_CONSTANT)
 				ast->input_error("Attribute `%s' with non-constant value!\n", attr_name_str(attr.first));
-			import_attribute(module, attr.first, attr.second->asAttrConst());
+			AttrImport::one(module, attr.first, attr.second->asAttrConst());
 		}
 		for (size_t i = 0; i < ast->children.size(); i++) {
 			const auto& node = ast->children[i];
@@ -1409,7 +1409,7 @@ static RTLIL::Module *process_module(RTLIL::Design *design, AstNode *ast, bool d
 		for (auto &attr : ast->attributes) {
 			if (attr.second->type != AST_CONSTANT)
 				continue;
-			import_attribute(module, attr.first, attr.second->asAttrConst());
+			AttrImport::one(module, attr.first, attr.second->asAttrConst());
 		}
 		for (const auto& node : ast->children)
 			if (node->type == AST_PARAMETER)

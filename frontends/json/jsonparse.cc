@@ -297,7 +297,7 @@ void json_parse_attributes(RTLIL::Design *design, AttrTarget target, JsonNode *n
 	{
 		IdString key = design->twines().add(RTLIL::escape_id(it.first));
 		Const value = json_parse_attr_param_value(it.second);
-		import_attribute(target, key, value);
+		AttrImport::one(target, key, value);
 	}
 }
 

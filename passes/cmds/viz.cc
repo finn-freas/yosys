@@ -706,13 +706,13 @@ struct VizWorker
 	{
 		IdString vg_id = module->twines().add("\\vg");
 		for (auto c : module->cells())
-			remove_attribute(c, vg_id);
+			AttrImport::remove(c, vg_id);
 		for (auto g : graph.nodes) {
 			for (auto ref : g->names()) {
 				auto w = module->wire(ref);
 				auto c = module->cell(ref);
-				if (w) import_attribute(w, vg_id, g->index);
-				if (c) import_attribute(c, vg_id, g->index);
+				if (w) AttrImport::one(w, vg_id, g->index);
+				if (c) AttrImport::one(c, vg_id, g->index);
 			}
 		}
 	}

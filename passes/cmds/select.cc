@@ -113,7 +113,7 @@ static bool match_specialized(const RTLIL::Design *design, const RTLIL::Module *
 		std::string name_str = design->twines().str(id);
 		if (!patmatch(name_pat.c_str(), name_str.c_str()) && !patmatch(name_pat.c_str(), name_str.c_str() + 1))
 			continue;
-		std::optional<RTLIL::Const> value = export_attribute({owner, obj}, id);
+		std::optional<RTLIL::Const> value = AttrExport::one({owner, obj}, id);
 		if (value && match_attr_val(*value, value_pat, match_op))
 			return true;
 	}

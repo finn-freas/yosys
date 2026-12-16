@@ -110,7 +110,7 @@ struct Pmux2BmuxPass : public Pass {
 				log_debug("replacing $pmux cell %s driven by $shl cell %s with $bmux\n", pmux->name, shl->name);
 				SigSpec y = pmux->getPort(ID::Y);
 				Cell *new_cell = module->addBmux(NEW_ID, new_data, shl->getPort(ID::B), y);
-				transfer_attributes(new_cell, pmux);
+				AttrTransfer::copy(new_cell, pmux);
 				pmux->unsetPort(ID::Y);
 				cells_to_remove.insert(pmux);
 			}

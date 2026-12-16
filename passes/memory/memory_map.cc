@@ -131,7 +131,7 @@ struct MemoryMapWorker
 
 		// check if attributes allow us to infer FFRAM for this memory
 		for (const auto &attr : attributes) {
-			std::optional<Const> found = export_attribute(&mem, design->twines().find(attr.first));
+			std::optional<Const> found = AttrExport::one(&mem, design->twines().find(attr.first));
 			if (found) {
 				const Const &cell_attr = *found;
 				if (attr.second.empty()) {

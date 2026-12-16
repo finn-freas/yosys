@@ -65,7 +65,7 @@ struct SplitnetsWorker
 		std::vector<int> bits;
 		for (int i = offset; i < offset + width; i++)
 			bits.push_back(i);
-		slice_attributes(new_wire, wire, bits);
+		AttrTransfer::slice(new_wire, wire, bits);
 
 		if (wire->attributes.has(ID::hdlname))
 			new_wire->attributes.emplace(ID::hdlname, wire->attributes.at(ID::hdlname));

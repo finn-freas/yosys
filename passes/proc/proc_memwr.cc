@@ -45,7 +45,7 @@ void proc_memwr(RTLIL::Module *mod, RTLIL::Process *proc, dict<std::string, int>
 			prev_port_ids.push_back(port_id);
 
 			RTLIL::Cell *cell = mod->addCell(NEW_ID, ID($memwr_v2));
-			transfer_attributes(cell, {mod, &memwr});
+			AttrTransfer::copy(cell, {mod, &memwr});
 			cell->setParam(ID::MEMID, Const(memid));
 			cell->setParam(ID::ABITS, GetSize(memwr.address));
 			cell->setParam(ID::WIDTH, GetSize(memwr.data));

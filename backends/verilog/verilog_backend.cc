@@ -463,7 +463,7 @@ struct VerilogWriter
 			return;
 		if (config.attr2comment)
 			as_comment = true;
-		for (auto &[name, value] : ExportedAttributes({active_module, obj})) {
+		for (auto &[name, value] : AttrExport::all({active_module, obj})) {
 			if (name == ID::single_bit_vector) continue;
 			if (name == ID::init && regattr) continue;
 			f << stringf("%s" "%s %s", indent, as_comment ? "/*" : "(*", id_of(name));
