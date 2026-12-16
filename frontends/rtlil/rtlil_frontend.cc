@@ -66,8 +66,6 @@ struct RTLILFrontendWorker {
 	dict<size_t, TwineDesc> twine_descs;
 	bool twine_exact = false;
 
-	bool preserve_src_ids = false;
-
 	dict<size_t, SrcRef> src_remap;
 	dict<size_t, std::vector<size_t>> src_descs;
 
@@ -616,12 +614,6 @@ struct RTLILFrontendWorker {
 		attrbuf.clear();
 	}
 
-	// Heuristic
-	static bool dense_enough(size_t span, size_t count)
-	{
-		return span < 2 * count + 64;
-	}
-
 	SrcRef materialize_file_src(size_t id)
 	{
 		auto rit = src_remap.find(id);
@@ -634,10 +626,7 @@ struct RTLILFrontendWorker {
 		members.reserve(dit->second.size());
 		for (size_t c : dit->second)
 			members.push_back(materialize_file_twine(c));
-		std::span<const IdString> span{members};
-		SrcRef ref = preserve_src_ids && SrcPoolIo::find(design->srcs(), span) == SrcRef::Null
-				? SrcPoolIo::place(design->srcs(), id, span)
-				: design->srcs().add(span);
+		SrcRef ref = design->srcs().add(members);
 		src_remap[id] = ref;
 		return ref;
 	}
@@ -662,15 +651,8 @@ struct RTLILFrontendWorker {
 		for (auto &it : src_descs)
 			ordered_ids.push_back(it.first);
 		std::sort(ordered_ids.begin(), ordered_ids.end());
-		size_t max_id = ordered_ids.empty() ? 0 : ordered_ids.back();
-		preserve_src_ids = design->srcs().size() == 0 && !ordered_ids.empty()
-				&& dense_enough(max_id, ordered_ids.size());
 		for (size_t id : ordered_ids)
 			materialize_file_src(id);
-		if (preserve_src_ids) {
-			SrcPoolIo::finish_placement(design->srcs());
-			preserve_src_ids = false;
-		}
 		src_descs.clear();
 		expect_eol();
 	}

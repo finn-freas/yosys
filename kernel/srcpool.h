@@ -119,8 +119,6 @@ private:
 	void root_members(const Marks &live_srcs, pool<IdString> &live_twines) const;
 	size_t gc(const Marks &live_srcs);
 
-	SrcRef place(size_t idx, std::span<const IdString> members);
-	SrcRef find_members(std::span<const IdString> members) const;
 
 	SrcRef stamp(SrcRef ref) const;
 	void check_owned(SrcRef ref) const;
@@ -134,9 +132,6 @@ private:
 
 struct SrcPoolIo {
 	static size_t index(const SrcPool &pool, SrcRef ref);
-	static SrcRef place(SrcPool &pool, size_t idx, std::span<const IdString> members);
-	static SrcRef find(const SrcPool &pool, std::span<const IdString> members);
-	static void finish_placement(SrcPool &pool);
 };
 
 YOSYS_NAMESPACE_END

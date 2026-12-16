@@ -327,7 +327,9 @@ RTLIL
 `write_rtlil` refers to source locations instead of spelling them out. A
 single location is written as ``@<twine>``, a reference into the ``twines``
 section. A set of several locations is written as ``$<set>``, a reference
-into a ``srcs`` section of the ``metadata`` block, with one ``set <set> <twine>...`` line per set:
+into a ``srcs`` section of the ``metadata`` block, with one ``set <set> <twine>...`` line per set.
+Sets are numbered in the order of first use, so the numbers don't depend on
+memory allocation:
 
 .. code-block:: text
 

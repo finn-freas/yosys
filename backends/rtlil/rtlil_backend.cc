@@ -33,11 +33,24 @@ USING_YOSYS_NAMESPACE
 using namespace RTLIL_BACKEND;
 YOSYS_NAMESPACE_BEGIN
 
+struct SrcNumbering {
+	std::vector<SrcRef> order;
+	dict<size_t, size_t> numbers;
+
+	size_t number(const SrcPool &srcs, SrcRef ref)
+	{
+		auto [it, added] = numbers.emplace(SrcPoolIo::index(srcs, ref), order.size());
+		if (added)
+			order.push_back(ref);
+		return it->second;
+	}
+};
+
 static pool<IdString> *emitted_twines = nullptr;
-static SrcPool::Marks *emitted_srcs = nullptr;
+static SrcNumbering *emitted_srcs = nullptr;
 
 struct TwineCollector {
-	TwineCollector(pool<IdString> *twines, SrcPool::Marks *srcs) {
+	TwineCollector(pool<IdString> *twines, SrcNumbering *srcs) {
 		emitted_twines = twines;
 		emitted_srcs = srcs;
 	}
@@ -144,9 +157,8 @@ static void dump_src(std::ostream &f, const std::string &indent, const char *nam
 	if (members.size() == 1) {
 		RTLIL_BACKEND::dump_const(f, RTLIL::Const(stringf("@%zu", members[0].raw())));
 	} else {
-		if (emitted_srcs != nullptr)
-			emitted_srcs->insert(id);
-		RTLIL_BACKEND::dump_const(f, RTLIL::Const(stringf("$%zu", SrcPoolIo::index(srcs, id))));
+		size_t number = emitted_srcs != nullptr ? emitted_srcs->number(srcs, id) : SrcPoolIo::index(srcs, id);
+		RTLIL_BACKEND::dump_const(f, RTLIL::Const(stringf("$%zu", number)));
 	}
 	if (mode == DumpMode::Replayable)
 		f << stringf("  # %s", srcs.str(id));
@@ -206,11 +218,12 @@ static void dump_twines(std::ostream &f, const RTLIL::Design *design, const pool
 	f << stringf("  end\n");
 }
 
-static void dump_srcs(std::ostream &f, const RTLIL::Design *design, const SrcPool::Marks &used)
+static void dump_srcs(std::ostream &f, const RTLIL::Design *design, const std::vector<SrcRef> &used)
 {
 	f << stringf("  srcs\n");
-	for (SrcRef ref : used) {
-		f << stringf("    set %zu", SrcPoolIo::index(design->srcs(), ref));
+	for (size_t number = 0; number < used.size(); number++) {
+		SrcRef ref = used[number];
+		f << stringf("    set %zu", number);
 		for (IdString member : design->srcs().locations(ref))
 			f << stringf(" %zu", member.raw());
 		f << stringf("\n");
@@ -218,7 +231,7 @@ static void dump_srcs(std::ostream &f, const RTLIL::Design *design, const SrcPoo
 	f << stringf("  end\n");
 }
 
-void RTLIL_BACKEND::dump_metadata(std::ostream &f, const RTLIL::Design *design, const pool<IdString> &used_twines, const SrcPool::Marks &used_srcs)
+void RTLIL_BACKEND::dump_metadata(std::ostream &f, const RTLIL::Design *design, const pool<IdString> &used_twines, const std::vector<SrcRef> &used_srcs)
 {
 	if (design == nullptr || used_twines.empty())
 		return;
@@ -549,7 +562,7 @@ void RTLIL_BACKEND::dump_design(std::ostream &f, RTLIL::Design *design, bool onl
 
 	std::stringstream body;
 	pool<IdString> used_twines;
-	SrcPool::Marks used_srcs;
+	SrcNumbering used_srcs;
 	{
 		TwineCollector collector(mode == DumpMode::Readable ? nullptr : &used_twines,
 				mode == DumpMode::Readable ? nullptr : &used_srcs);
@@ -569,7 +582,7 @@ void RTLIL_BACKEND::dump_design(std::ostream &f, RTLIL::Design *design, bool onl
 		if (only_selected)
 			f << stringf("\n");
 		f << stringf("autoidx %d\n", design->twines().autoidx());
-		dump_metadata(f, design, used_twines, used_srcs);
+		dump_metadata(f, design, used_twines, used_srcs.order);
 	}
 
 	if (body.tellp() > 0)

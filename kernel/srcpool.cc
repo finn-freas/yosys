@@ -216,26 +216,6 @@ SrcRef SrcPool::intern_unchecked(std::vector<IdString> scratch) {
 	return stamp(add_inner(SrcSet{std::move(scratch), hash}));
 }
 
-SrcRef SrcPool::place(size_t idx, std::span<const IdString> members) {
-	std::vector<IdString> canon(members.begin(), members.end());
-	canonicalize_members(canon);
-	if (canon.empty())
-		return SrcRef::Null;
-	auto hash = SrcSet::hash_members(canon);
-	SrcRef ref(idx);
-	place_inner(ref, SrcSet{std::move(canon), hash});
-	index_insert(ref);
-	return stamp(ref);
-}
-
-SrcRef SrcPool::find_members(std::span<const IdString> members) const {
-	std::vector<IdString> canon(members.begin(), members.end());
-	canonicalize_members(canon);
-	if (canon.empty())
-		return SrcRef::Null;
-	return stamp(find_hashed(SrcSet::hash_members(canon), SrcEq{*this, canon}));
-}
-
 SrcRef SrcPool::copy_from(const SrcPool &other, SrcRef ref) {
 	if (ref == SrcRef::Null)
 		return ref;
@@ -355,18 +335,6 @@ SrcRef SrcPool::intern(std::vector<IdString> members) {
 size_t SrcPoolIo::index(const SrcPool &pool, SrcRef ref) {
 	pool.check_owned(ref);
 	return ref.raw();
-}
-
-SrcRef SrcPoolIo::place(SrcPool &pool, size_t idx, std::span<const IdString> members) {
-	return pool.place(idx, members);
-}
-
-SrcRef SrcPoolIo::find(const SrcPool &pool, std::span<const IdString> members) {
-	return pool.find_members(members);
-}
-
-void SrcPoolIo::finish_placement(SrcPool &pool) {
-	pool.rebuild_index();
 }
 
 YOSYS_NAMESPACE_END
