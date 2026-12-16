@@ -10,8 +10,8 @@ static bool same_pools(AttrTarget target, AttrSource source)
 static SrcRef src_in_target_pool(AttrTarget target, AttrSource source)
 {
 	if (same_pools(target, source))
-		return source.object->attributes.src();
-	return target.owner->srcs().copy_from(source.owner->srcs(), source.object->attributes.src());
+		return source.object->attributes.get_src();
+	return target.owner->srcs().copy_from(source.owner->srcs(), source.object->attributes.get_src());
 }
 
 void transfer_specialized(AttrTarget target, AttrSource source)
@@ -27,7 +27,7 @@ void transfer_attributes(AttrTarget target, AttrSource source)
 
 void absorb_specialized(AttrTarget target, AttrSource source)
 {
-	SrcRef merged = target.owner->srcs().merge(target.object->attributes.src(), src_in_target_pool(target, source));
+	SrcRef merged = target.owner->srcs().merge(target.object->attributes.get_src(), src_in_target_pool(target, source));
 	if (merged != SrcRef::Null)
 		target.object->attributes.set_src(merged);
 }

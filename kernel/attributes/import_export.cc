@@ -45,7 +45,7 @@ std::optional<RTLIL::Const> export_attribute(AttrSource source, RTLIL::IdString 
 	if (id == ID::src) {
 		if (!source.object->attributes.has_src())
 			return std::nullopt;
-		return RTLIL::Const(source.owner->srcs().str(source.object->attributes.src()));
+		return RTLIL::Const(source.owner->srcs().str(source.object->attributes.get_src()));
 	}
 	const auto &plain = RTLIL::PlainAttributeAccess::of(source.object->attributes);
 	auto it = plain.find(id);

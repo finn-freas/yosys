@@ -6,7 +6,7 @@ w = m.addWire("\\data", 4)
 
 w.attributes["\\src"] = ys.Const("top.v:1.1-1.5")
 assert w.attributes.has_src()
-assert w.srcs().str(w.attributes.src()) == "top.v:1.1-1.5"
+assert w.srcs().str(w.attributes.get_src()) == "top.v:1.1-1.5"
 assert w.attributes["\\src"].decode_string() == "top.v:1.1-1.5"
 assert w.get_string_attribute("\\src") == "top.v:1.1-1.5"
 
@@ -30,7 +30,7 @@ for missing in (lambda: w.attributes["\\src"], lambda: w.attributes.__delitem__(
 		pass
 
 w.attributes = {"\\src": ys.Const("top.v:2.1-2.5"), "\\note": ys.Const("a|b")}
-assert w.srcs().str(w.attributes.src()) == "top.v:2.1-2.5"
+assert w.srcs().str(w.attributes.get_src()) == "top.v:2.1-2.5"
 assert not w.has_attribute("\\keep")
 assert set(w.get_strpool_attribute("\\note")) == {"a", "b"}
 w.attributes = {}

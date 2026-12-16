@@ -871,7 +871,7 @@ void prep_xaiger(RTLIL::Module *module, bool dff)
 			for (auto cell_name : it) {
 				auto cell = module->cell(cell_name);
 				log_assert(cell);
-				log("\t%s (%s @ %s)\n", cell, cell->type.unescape(), cell->srcs().str(cell->attributes.src()));
+				log("\t%s (%s @ %s)\n", cell, cell->type.unescape(), cell->srcs().str(cell->attributes.get_src()));
 			}
 		}
 	}

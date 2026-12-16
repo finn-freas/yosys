@@ -490,12 +490,12 @@ void mutate_list(Design *design, const mutate_opts_t &opts, const string &filena
 					entry.port = conn.first;
 					entry.portbit = i;
 
-					for (IdString loc : cell->srcs().locations(cell->attributes.src()))
+					for (IdString loc : cell->srcs().locations(cell->attributes.get_src()))
 						entry.src.insert(design->twines().str(loc));
 
 					SigBit bit = sigmap(conn.second[i]);
 					if (bit.wire && bit.wire->name.isPublic() && (cell->output(conn.first) || bit_user_cnt[bit] == 1)) {
-						for (IdString loc : bit.wire->srcs().locations(bit.wire->attributes.src()))
+						for (IdString loc : bit.wire->srcs().locations(bit.wire->attributes.get_src()))
 							entry.src.insert(design->twines().str(loc));
 						entry.wire = bit.wire->name;
 						entry.wirebit = bit.offset;

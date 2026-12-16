@@ -191,7 +191,7 @@ void assume_miter_outputs(RTLIL::Module *module, bool assume_neg) {
 
 	if (assume_neg) {
 		for (unsigned int i = 0; i < wires_to_assume.size(); ++i) {
-			RTLIL::SigSpec n_wire = module->LogicNot(wires_to_assume[i]->name.str() + "__n__qbfsat", wires_to_assume[i], false, wires_to_assume[i]->attributes.src());
+			RTLIL::SigSpec n_wire = module->LogicNot(wires_to_assume[i]->name.str() + "__n__qbfsat", wires_to_assume[i], false, wires_to_assume[i]->attributes.get_src());
 			wires_to_assume[i] = n_wire.as_wire();
 		}
 	}
@@ -201,7 +201,7 @@ void assume_miter_outputs(RTLIL::Module *module, bool assume_neg) {
 		for (auto j = 0; j + 1 < GetSize(wires_to_assume); j += 2) {
 			std::stringstream strstr; strstr << i << "_" << j;
 			RTLIL::Wire *and_wire = module->addWire("\\_qbfsat_and_" + strstr.str(), 1);
-			module->addLogicAnd("$_qbfsat_and_" + strstr.str(), wires_to_assume[j], wires_to_assume[j+1], and_wire, false, wires_to_assume[j]->attributes.src());
+			module->addLogicAnd("$_qbfsat_and_" + strstr.str(), wires_to_assume[j], wires_to_assume[j+1], and_wire, false, wires_to_assume[j]->attributes.get_src());
 			buf.push_back(and_wire);
 		}
 		if (wires_to_assume.size() % 2 == 1)

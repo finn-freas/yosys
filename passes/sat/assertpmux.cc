@@ -176,7 +176,7 @@ struct AssertpmuxWorker
 
 		Cell *assert_cell = module->addAssert(NEW_ID, assert_a, assert_en);
 
-		assert_cell->attributes.set_src(pmux->attributes.src());
+		assert_cell->attributes.set_src(pmux->attributes.get_src());
 	}
 };
 

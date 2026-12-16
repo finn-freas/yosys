@@ -447,7 +447,7 @@ struct ShowWorker
 			if (wire->name.isPublic()) {
 				std::string src_href;
 				if (href && wire->attributes.has_src())
-					src_href = stringf(", href=\"%s\" ", escape(wire->srcs().str(wire->attributes.src())));
+					src_href = stringf(", href=\"%s\" ", escape(wire->srcs().str(wire->attributes.get_src())));
 				fprintf(f, "n%d [ shape=%s,%s label=\"%s\", %s%s];\n",
 						id2num(wire->name), shape.c_str(), is_borderless? " margin=0, width=0" : "",  findLabel(wire->name.str()),
 						is_borderless
@@ -520,7 +520,7 @@ struct ShowWorker
 
 			std::string src_href;
 			if (href && cell->attributes.has_src()) {
-				src_href = stringf("%shref=\"%s\" ", (findColor(cell->name).empty() ? "" :" , "), escape(cell->srcs().str(cell->attributes.src())));
+				src_href = stringf("%shref=\"%s\" ", (findColor(cell->name).empty() ? "" :" , "), escape(cell->srcs().str(cell->attributes.get_src())));
 			}
 #ifdef CLUSTER_CELLS_AND_PORTBOXES
 			if (!code.empty())
@@ -564,7 +564,7 @@ struct ShowWorker
 
 			std::string proc_src = proc->name.unescape();
 			if (proc->attributes.has_src())
-				proc_src = proc->srcs().str(proc->attributes.src());
+				proc_src = proc->srcs().str(proc->attributes.get_src());
 			fprintf(f, "p%d [shape=box, style=rounded, label=\"PROC %s\\n%s\", %s];\n", pidx, findLabel(proc->name.str()), proc_src.c_str(), findColor(proc->name).c_str());
 		}
 

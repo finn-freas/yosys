@@ -1235,7 +1235,7 @@ struct HierarchyPass : public Pass {
 					if (!cell->attributes.has(ID(unsupported_sva)))
 						continue;
 
-					auto src = cell->srcs().str(cell->attributes.src());
+					auto src = cell->srcs().str(cell->attributes.get_src());
 
 					if (!src.empty())
 						src += ": ";

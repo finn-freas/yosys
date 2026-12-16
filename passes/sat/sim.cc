@@ -823,7 +823,7 @@ struct SimInstance
 
 	static void log_source(RTLIL::Cell *cell)
 	{
-		for (IdString loc : cell->srcs().locations(cell->attributes.src()))
+		for (IdString loc : cell->srcs().locations(cell->attributes.get_src()))
 			log("    %s\n", cell->twines().str(loc));
 	}
 
@@ -942,7 +942,7 @@ struct SimInstance
 			{
 				string label = cell->name.unescape();
 				if (cell->attributes.has_src())
-					label = cell->srcs().str(cell->attributes.src());
+					label = cell->srcs().str(cell->attributes.get_src());
 
 				State a = get_state(cell->getPort(ID::A))[0];
 				State en = get_state(cell->getPort(ID::EN))[0];
@@ -2178,7 +2178,7 @@ struct SimWorker : SimShared
 			json.entry("step", assertion.step);
 			json.entry("type", assertion.cell->type.unescape());
 			json.entry("path", assertion.instance->witness_full_path(assertion.cell));
-			auto src = assertion.cell->srcs().str(assertion.cell->attributes.src());
+			auto src = assertion.cell->srcs().str(assertion.cell->attributes.get_src());
 			if (!src.empty()) {
 				json.entry("src", src);
 			}
@@ -2191,7 +2191,7 @@ struct SimWorker : SimShared
 			json.begin_object();
 			json.entry("step", output.step);
 			json.entry("path", output.instance->witness_full_path(output.cell));
-			auto src = output.cell->srcs().str(output.cell->attributes.src());
+			auto src = output.cell->srcs().str(output.cell->attributes.get_src());
 			if (!src.empty()) {
 				json.entry("src", src);
 			}

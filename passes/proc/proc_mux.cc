@@ -72,7 +72,7 @@ struct SnippetSourceMapper
 			}
 		}
 		if (cs->attributes.has_src())
-			sources.push_back(cs->attributes.src());
+			sources.push_back(cs->attributes.get_src());
 	}
 };
 
@@ -216,7 +216,7 @@ void apply_attrs(RTLIL::Cell *cell, const RTLIL::SwitchRule *sw, const RTLIL::Ca
 {
 	transfer_attributes(cell, sw);
 	if (cs->attributes.has_src())
-		cell->attributes.set_src(cs->attributes.src());
+		cell->attributes.set_src(cs->attributes.get_src());
 }
 
 struct MuxGenContext

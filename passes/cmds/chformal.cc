@@ -383,7 +383,7 @@ struct ChformalPass : public Pass {
 						cover->setPort(ID::EN, State::S1);
 					} else {
 						module->addCover(NEW_ID_SUFFIX("coverenable"),
-							cell->getPort(ID::EN), State::S1, cell->attributes.src());
+							cell->getPort(ID::EN), State::S1, cell->attributes.get_src());
 					}
 				}
 			}

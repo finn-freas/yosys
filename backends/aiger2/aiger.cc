@@ -1430,9 +1430,9 @@ struct XAigerWriter : AigerWriter {
 		if (design->scratchpad_get_bool("abc9.locations") && map_file.is_open()) {
 			map_file << "name " << lit << " " << bit.offset
 				<< " " << design->twines().ref_token(bit.wire->name) << "\n";
-			for (IdString source : design->srcs().locations(bit.wire->attributes.src()))
+			for (IdString source : design->srcs().locations(bit.wire->attributes.get_src()))
 				map_file << "source " << lit << " " << bit.offset << " " << design->twines().str(source) << '\n';
-			for (IdString source : design->srcs().locations(bit.wire->driverCell()->attributes.src()))
+			for (IdString source : design->srcs().locations(bit.wire->driverCell()->attributes.get_src()))
 				map_file << "source " << lit << " " << bit.offset << " " << design->twines().str(source) << '\n';
 		}
 	}

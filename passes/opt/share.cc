@@ -562,7 +562,7 @@ struct ShareWorker
 			supercell_aux.insert(module->addPos(NEW_ID, y, y2));
 
 			supercell_aux.insert(supercell);
-			supercell->attributes.set_src(module->srcs().merge(c1->attributes.src(), c2->attributes.src()));
+			supercell->attributes.set_src(module->srcs().merge(c1->attributes.get_src(), c2->attributes.get_src()));
 			return supercell;
 		}
 
@@ -702,7 +702,7 @@ struct ShareWorker
 			}
 
 			supercell_aux.insert(supercell);
-			supercell->attributes.set_src(module->srcs().merge(c1->attributes.src(), c2->attributes.src()));
+			supercell->attributes.set_src(module->srcs().merge(c1->attributes.get_src(), c2->attributes.get_src()));
 			return supercell;
 		}
 
@@ -712,7 +712,7 @@ struct ShareWorker
 			supercell_aux.insert(supercell);
 			share_macc(c1, c2, act, supercell, &supercell_aux);
 			supercell->check();
-			supercell->attributes.set_src(module->srcs().merge(c1->attributes.src(), c2->attributes.src()));
+			supercell->attributes.set_src(module->srcs().merge(c1->attributes.get_src(), c2->attributes.get_src()));
 			return supercell;
 		}
 

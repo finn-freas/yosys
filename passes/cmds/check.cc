@@ -452,7 +452,7 @@ struct CheckPass : public Pass {
 
 					std::string driver_src;
 					if (driver->attributes.has_src()) {
-						std::string src_attr = driver->srcs().str(driver->attributes.src());
+						std::string src_attr = driver->srcs().str(driver->attributes.get_src());
 						driver_src = stringf(" source: %s", src_attr);
 					}
 
@@ -469,7 +469,7 @@ struct CheckPass : public Pass {
 					if (wire->name.isPublic()) {
 						std::string wire_src;
 						if (wire->attributes.has_src()) {
-							std::string src_attr = wire->srcs().str(wire->attributes.src());
+							std::string src_attr = wire->srcs().str(wire->attributes.get_src());
 							wire_src = stringf(" source: %s", src_attr);
 						}
 						message += stringf("    wire %s%s\n", log_signal(SigBit(wire, pair.second)), wire_src);

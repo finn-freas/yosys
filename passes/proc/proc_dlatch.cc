@@ -271,7 +271,7 @@ struct proc_dlatch_db_t
 	{
 		if (!active_bits.insert(bit).second)
 			log_error("Found logic loop through %s cell `%s.%s' (%s).\n",
-					cell->type, module->name, cell->name, cell->srcs().str(cell->attributes.src()));
+					cell->type, module->name, cell->name, cell->srcs().str(cell->attributes.get_src()));
 	}
 
 	int find_mux_feedback(SigBit haystack, SigBit needle, bool set_undef, bool force_undef = false)
@@ -562,7 +562,7 @@ void proc_dlatch(proc_dlatch_db_t &db, RTLIL::Process *proc, LatchPolicy policy)
 	RTLIL::SigSig latches_bits, nolatches_bits;
 	dict<SigBit, SigBit> latches_out_in;
 	dict<SigBit, int> latches_hold, latches_rst, latches_set;
-	SrcRef src = proc->attributes.src();
+	SrcRef src = proc->attributes.get_src();
 
 	for (auto sr : proc->syncs)
 	{

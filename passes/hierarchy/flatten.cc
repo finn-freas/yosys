@@ -114,7 +114,7 @@ struct FlattenWorker
 	void map_attributes(RTLIL::Cell *cell, T *object, IdString orig_object_name)
 	{
 		if (!create_scopeinfo && object->attributes.has_src())
-			object->attributes.set_src(cell->module->design->srcs().merge(object->attributes.src(), cell->attributes.src()));
+			object->attributes.set_src(cell->module->design->srcs().merge(object->attributes.get_src(), cell->attributes.get_src()));
 
 		// Preserve original names via the hdlname attribute, but only for objects with a fully public name.
 		// If the '-scopename' option is used, also preserve the containing scope of private objects if their scope is fully public.

@@ -532,7 +532,7 @@ void counter_worker(
 	RTLIL::Wire* port_wire = port.as_wire();
 	bool force_extract = false;
 	bool never_extract = false;
-	string count_reg_src = port_wire->srcs().str(port_wire->attributes.src());
+	string count_reg_src = port_wire->srcs().str(port_wire->attributes.get_src());
 	if(port_wire->attributes.has(ID(COUNT_EXTRACT)))
 	{
 		pool<string> sa = port_wire->attributes.get_strpool(ID(COUNT_EXTRACT));

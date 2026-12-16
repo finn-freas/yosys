@@ -95,8 +95,8 @@ struct CoveragePass : public Pass {
 		{
 			log_debug("Module %s:\n", module);
 			for (auto wire: module->wires()) {
-				log_debug("%s\t%s\t%s\n", module->selected(wire) ? "*" : " ", wire->srcs().str(wire->attributes.src()), wire);
-				for (IdString loc : wire->srcs().locations(wire->attributes.src())) {
+				log_debug("%s\t%s\t%s\n", module->selected(wire) ? "*" : " ", wire->srcs().str(wire->attributes.get_src()), wire);
+				for (IdString loc : wire->srcs().locations(wire->attributes.get_src())) {
 					std::string src = design->twines().str(loc);
 					auto filename = extract_src_filename(src);
 					if (filename.empty()) continue;
@@ -110,8 +110,8 @@ struct CoveragePass : public Pass {
 				}
 			}
 			for (auto cell: module->cells()) {
-				log_debug("%s\t%s\t%s\n", module->selected(cell) ? "*" : " ", cell->srcs().str(cell->attributes.src()), cell);
-				for (IdString loc : cell->srcs().locations(cell->attributes.src())) {
+				log_debug("%s\t%s\t%s\n", module->selected(cell) ? "*" : " ", cell->srcs().str(cell->attributes.get_src()), cell);
+				for (IdString loc : cell->srcs().locations(cell->attributes.get_src())) {
 					std::string src = design->twines().str(loc);
 					auto filename = extract_src_filename(src);
 					if (filename.empty()) continue;

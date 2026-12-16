@@ -79,7 +79,7 @@ std::vector<std::string> ModuleHdlnameIndex::scope_sources(Cursor cursor)
 		result.push_back(scopeinfo_get_attribute(cell, ScopeinfoAttrs::Cell, ID::src).decode_string());
 	}
 
-	result.push_back(module->srcs().str(module->attributes.src()));
+	result.push_back(module->srcs().str(module->attributes.get_src()));
 
 	std::reverse(result.begin(), result.end());
 

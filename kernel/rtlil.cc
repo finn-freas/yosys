@@ -722,7 +722,7 @@ size_t RTLIL::Design::gc_twines()
 	walk_attr_objects(this, [&](const RTLIL::AttrObject *obj) {
 		for (auto &attr : RTLIL::PlainAttributeAccess::of(obj->attributes))
 			root(attr.first);
-		src_root(obj->attributes.src());
+		src_root(obj->attributes.get_src());
 	});
 
 	for (auto &[_, module] : modules_)

@@ -174,7 +174,7 @@ static void map_fsm(RTLIL::Cell *fsm_cell, RTLIL::Module *module)
 	RTLIL::Wire *next_state_wire = module->addWire(NEW_ID, fsm_data.state_bits);
 
 	RTLIL::Cell *state_dff = module->addCell(NEW_ID, "");
-	state_dff->attributes.set_src(fsm_cell->attributes.src());
+	state_dff->attributes.set_src(fsm_cell->attributes.get_src());
 	if (fsm_cell->getPort(ID::ARST).is_fully_const()) {
 		state_dff->type = ID($dff);
 	} else {
@@ -218,7 +218,7 @@ static void map_fsm(RTLIL::Cell *fsm_cell, RTLIL::Module *module)
 			encoding_is_onehot = false;
 
 			RTLIL::Cell *eq_cell = module->addCell(NEW_ID, ID($eq));
-			eq_cell->attributes.set_src(fsm_cell->attributes.src());
+			eq_cell->attributes.set_src(fsm_cell->attributes.get_src());
 			eq_cell->setPort(ID::A, sig_a);
 			eq_cell->setPort(ID::B, sig_b);
 			eq_cell->setPort(ID::Y, RTLIL::SigSpec(state_onehot, i));
@@ -258,7 +258,7 @@ static void map_fsm(RTLIL::Cell *fsm_cell, RTLIL::Module *module)
 					fullstate_cache.erase(tr.state_in);
 			}
 
-			implement_pattern_cache(module, pattern_cache, fullstate_cache, fsm_data.state_table.size(), state_onehot, ctrl_in, RTLIL::SigSpec(next_state_onehot, i), fsm_cell->attributes.src());
+			implement_pattern_cache(module, pattern_cache, fullstate_cache, fsm_data.state_table.size(), state_onehot, ctrl_in, RTLIL::SigSpec(next_state_onehot, i), fsm_cell->attributes.get_src());
 		}
 
 		if (encoding_is_onehot)
@@ -292,7 +292,7 @@ static void map_fsm(RTLIL::Cell *fsm_cell, RTLIL::Module *module)
 			}
 
 			RTLIL::Cell *mux_cell = module->addCell(NEW_ID, ID($pmux));
-			mux_cell->attributes.set_src(fsm_cell->attributes.src());
+			mux_cell->attributes.set_src(fsm_cell->attributes.get_src());
 			mux_cell->setPort(ID::A, sig_a);
 			mux_cell->setPort(ID::B, sig_b);
 			mux_cell->setPort(ID::S, sig_s);
@@ -319,7 +319,7 @@ static void map_fsm(RTLIL::Cell *fsm_cell, RTLIL::Module *module)
 				fullstate_cache.erase(tr.state_in);
 		}
 
-		implement_pattern_cache(module, pattern_cache, fullstate_cache, fsm_data.state_table.size(), state_onehot, ctrl_in, ctrl_out.extract(i, 1), fsm_cell->attributes.src());
+		implement_pattern_cache(module, pattern_cache, fullstate_cache, fsm_data.state_table.size(), state_onehot, ctrl_in, ctrl_out.extract(i, 1), fsm_cell->attributes.get_src());
 	}
 
 	// Remove FSM cell

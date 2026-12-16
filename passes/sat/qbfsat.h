@@ -56,7 +56,7 @@ struct QbfSolveOptions {
 
 inline pool<std::string> src_location_strings(const RTLIL::Cell *cell) {
 	pool<std::string> out;
-	for (IdString loc : cell->srcs().locations(cell->attributes.src()))
+	for (IdString loc : cell->srcs().locations(cell->attributes.get_src()))
 		out.insert(cell->twines().str(loc));
 	return out;
 }

@@ -453,7 +453,7 @@ namespace pyosys {
 	static void attribute_set_intvec(AttributesView view, const NameArg &name, const std::vector<int> &data) { set_attribute_value(view, name, encode_intvec(data)); }
 	static std::vector<std::string> attribute_get_hdlname(const AttributesView &view) { return view.target.object->attributes.get_hdlname(); }
 	static void attribute_set_hdlname(AttributesView view, const std::vector<std::string> &hierarchy) { view.target.object->attributes.set_hdlname(hierarchy); }
-	static SrcRef attribute_src(const AttributesView &view) { return view.target.object->attributes.src(); }
+	static SrcRef attribute_get_src(const AttributesView &view) { return view.target.object->attributes.get_src(); }
 	static void attribute_set_src(AttributesView view, SrcRef ref) { view.target.object->attributes.set_src(ref); }
 	static bool attribute_has_src(const AttributesView &view) { return view.target.object->attributes.has_src(); }
 
@@ -470,7 +470,7 @@ namespace pyosys {
 			.def("set_intvec", &attribute_set_intvec, py::arg("name"), py::arg("data"))
 			.def("get_hdlname", &attribute_get_hdlname)
 			.def("set_hdlname", &attribute_set_hdlname, py::arg("hierarchy"))
-			.def("src", &attribute_src)
+			.def("get_src", &attribute_get_src)
 			.def("set_src", &attribute_set_src, py::arg("ref"))
 			.def("has_src", &attribute_has_src);
 	}

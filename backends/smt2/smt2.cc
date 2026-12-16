@@ -615,7 +615,7 @@ struct Smt2Worker
 			{
 				auto QY = cell->type == ID($anyinit) ? ID::Q : ID::Y;
 				registers.insert(cell);
-				string infostr = cell->attributes.has_src() ? cell->srcs().str(cell->attributes.src()) : std::string(get_id(cell));
+				string infostr = cell->attributes.has_src() ? cell->srcs().str(cell->attributes.get_src()) : std::string(get_id(cell));
 				if (cell->attributes.has(ID::reg))
 					infostr += " " + cell->attributes.at(ID::reg).decode_string();
 				decls.push_back(stringf("; yosys-smt2-%s %s#%d %d %s\n", cell->type.str().substr(1), get_id(module), idcounter, GetSize(cell->getPort(QY)), infostr));
@@ -1139,7 +1139,7 @@ struct Smt2Worker
 				}
 
 				if (private_name && cell->attributes.has_src())
-					decls.push_back(stringf("; yosys-smt2-%s %d %s %s\n", cell->type.str().substr(1), id, get_id(cell), cell->srcs().str(cell->attributes.src())));
+					decls.push_back(stringf("; yosys-smt2-%s %d %s %s\n", cell->type.str().substr(1), id, get_id(cell), cell->srcs().str(cell->attributes.get_src())));
 				else
 					decls.push_back(stringf("; yosys-smt2-%s %d %s\n", cell->type.str().substr(1), id, get_id(cell)));
 

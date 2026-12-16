@@ -56,7 +56,7 @@ struct RTLIL::Attributes
 	void set_intvec(ConstantPlainAttributeName name, const std::vector<int> &data);
 	std::vector<int> get_intvec(ConstantPlainAttributeName name) const;
 
-	SrcRef src() const { return src_; }
+	SrcRef get_src() const { return src_; }
 	void set_src(SrcRef ref) { src_ = ref; }
 	bool has_src() const { return src_ != SrcRef::Null; }
 	void clear() { entries_.clear(); src_ = SrcRef::Null; }

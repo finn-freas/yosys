@@ -142,7 +142,7 @@ struct BtorWorker
 		string infostr = obj->name.unescape();
 		if (!srcsym && !print_internal_names && infostr[0] == '$') return "";
 		if (obj->attributes.has_src()) {
-			string src = module->design->srcs().str(obj->attributes.src());
+			string src = module->design->srcs().str(obj->attributes.get_src());
 			if (srcsym && infostr[0] == '$') {
 				std::replace(src.begin(), src.end(), ' ', '_');
 				infostr = uniquify_srcsym(std::move(src));

@@ -41,7 +41,7 @@ static const int FIRRTL_MAX_DSH_WIDTH_ERROR = 20; // For historic reasons, this 
 template<typename T>
 std::string getFileinfo(const T *design_entity)
 {
-	std::string src(design_entity->srcs().str(design_entity->attributes.src()));
+	std::string src(design_entity->srcs().str(design_entity->attributes.get_src()));
 	std::string fileinfo_str = src.empty() ? "" : "@[" + src + "]";
 	return fileinfo_str;
 }

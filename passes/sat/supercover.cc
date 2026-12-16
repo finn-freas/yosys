@@ -68,7 +68,7 @@ struct SupercoverPass : public Pass {
 			for (auto wire : module->selected_wires())
 			{
 				bool counted_wire = false;
-				SrcRef src = wire->attributes.src();
+				SrcRef src = wire->attributes.get_src();
 
 				for (auto bit : sigmap(SigSpec(wire)))
 				{

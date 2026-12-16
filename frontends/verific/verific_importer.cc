@@ -1117,7 +1117,7 @@ bool VerificImporter::import_netlist_instance_cells(Instance *inst, RTLIL::IdStr
 
 		RTLIL::Process *proc = module->addProcess(new_verific_id(inst));
 		import_attributes(proc, inst);
-		SrcRef src = proc->attributes.src();
+		SrcRef src = proc->attributes.get_src();
 
 		RTLIL::CaseRule *current_case = &proc->root_case;
 		current_case = &proc->root_case;

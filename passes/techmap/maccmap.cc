@@ -296,7 +296,7 @@ void maccmap(RTLIL::Module *module, RTLIL::Cell *cell, bool unmap)
 			bool do_subtract, is_signed;
 		};
 
-		SrcRef src = cell->attributes.src();
+		SrcRef src = cell->attributes.get_src();
 		std::vector<summand_t> summands, products;
 
 		RTLIL::SigSpec bit_terms;
@@ -364,7 +364,7 @@ void maccmap(RTLIL::Module *module, RTLIL::Cell *cell, bool unmap)
 	}
 	else
 	{
-		MaccmapWorker worker(module, width, cell->attributes.src());
+		MaccmapWorker worker(module, width, cell->attributes.get_src());
 		RTLIL::SigSpec bit_terms;
 
 		for (auto &term : macc.terms) {

@@ -93,7 +93,7 @@ struct MemoryMapWorker
 		log_assert(GetSize(addr_sig) == GetSize(addr_val));
 
 		RTLIL::Cell *&cell = decoder_cache[key];
-		if (cell != nullptr && module->srcs().merge(cell->attributes.src(), mem_src) == cell->attributes.src())
+		if (cell != nullptr && module->srcs().merge(cell->attributes.get_src(), mem_src) == cell->attributes.get_src())
 			return cell->getPort(ID::Y).as_wire();
 
 		if (GetSize(addr_sig) < 2) {
@@ -113,7 +113,7 @@ struct MemoryMapWorker
 			}
 		}
 
-		cell->attributes.set_src(module->srcs().merge(cell->attributes.src(), mem_src));
+		cell->attributes.set_src(module->srcs().merge(cell->attributes.get_src(), mem_src));
 		return cell->getPort(ID::Y).as_wire();
 	}
 
@@ -122,7 +122,7 @@ struct MemoryMapWorker
 		std::set<int> static_ports;
 		std::map<int, RTLIL::SigSpec> static_cells_map;
 
-		mem_src = mem.attributes.src();
+		mem_src = mem.attributes.get_src();
 
 		SigSpec init_data = mem.get_init_data();
 

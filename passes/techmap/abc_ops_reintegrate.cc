@@ -467,7 +467,7 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 					}
 
 					if (equiv_wire) {
-						for (IdString src : design->srcs().locations(equiv_wire->attributes.src())) {
+						for (IdString src : design->srcs().locations(equiv_wire->attributes.get_src())) {
 							src_pool.insert(stringf("    defined in %s", design->twines().str(src)));
 						}
 					}
@@ -478,7 +478,7 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 						}
 					}
 				}
-				std::vector<SrcRef> srcs{cell->attributes.src()};
+				std::vector<SrcRef> srcs{cell->attributes.get_src()};
 				for (auto &src : src_pool)
 					srcs.push_back(design->srcs().add_parsed(src));
 				cell->attributes.set_src(design->srcs().merge(std::span<const SrcRef>{srcs}));
