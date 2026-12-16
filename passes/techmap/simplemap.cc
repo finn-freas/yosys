@@ -398,7 +398,7 @@ void simplemap_sop(RTLIL::Module *module, RTLIL::Cell *cell)
 			}
 		}
 
-		products.append(GetSize(in) > 0 ? module->Eq(NEW_ID, in, pat) : State::S1);
+		products.append(GetSize(in) > 0 ? module->Eq(NEW_ID, in, pat, false, cell->attributes.get_src()) : State::S1);
 	}
 
 	module->connect(cell->getPort(ID::Y), module->ReduceOr(NEW_ID, products));

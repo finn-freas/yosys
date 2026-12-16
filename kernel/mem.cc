@@ -888,6 +888,7 @@ Cell *Mem::extract_rdff(int idx, FfInitVals *initvals) {
 		return nullptr;
 
 	log_assert(module && module->design);
+	SrcRef mem_src = attributes.get_src();
 	std::string memid_str = memid.str();
 
 	Cell *c;
@@ -926,7 +927,9 @@ Cell *Mem::extract_rdff(int idx, FfInitVals *initvals) {
 
 		if (width)
 		{
-			SigSpec sig_q = module->addWire(stringf("$%s$rdreg[%d]$q", memid_str, idx), width);
+			Wire *sig_q_wire = module->addWire(stringf("$%s$rdreg[%d]$q", memid_str, idx), width);
+			sig_q_wire->attributes.set_src(attributes.get_src());
+			SigSpec sig_q = sig_q_wire;
 			SigSpec sig_d;
 
 			int pos = 0;
@@ -936,7 +939,7 @@ Cell *Mem::extract_rdff(int idx, FfInitVals *initvals) {
 					port.addr[i] = sig_q[pos++];
 				}
 
-			c = module->addDff(stringf("$%s$rdreg[%d]", memid_str, idx), port.clk, sig_d, sig_q, port.clk_polarity);
+			c = module->addDff(stringf("$%s$rdreg[%d]", memid_str, idx), port.clk, sig_d, sig_q, port.clk_polarity, mem_src);
 		} else {
 			c = nullptr;
 		}
@@ -945,7 +948,8 @@ Cell *Mem::extract_rdff(int idx, FfInitVals *initvals) {
 	{
 		log_assert(port.arst == State::S0 || port.srst == State::S0);
 
-		SigSpec async_d = module->addWire(stringf("$%s$rdreg[%d]$d", memid_str, idx), GetSize(port.data));
+		Wire *async_d = module->addWire(stringf("$%s$rdreg[%d]$d", memid_str, idx), GetSize(port.data));
+		async_d->attributes.set_src(attributes.get_src());
 		SigSpec sig_d = async_d;
 
 		for (int i = 0; i < GetSize(wr_ports); i++) {
@@ -968,7 +972,7 @@ Cell *Mem::extract_rdff(int idx, FfInitVals *initvals) {
 						raddr = port.sub_addr(sub);
 					SigSpec addr_eq;
 					if (raddr != waddr)
-						addr_eq = module->Eq(stringf("$%s$rdtransen[%d][%d][%d]$d", memid_str, idx, i, sub), raddr, waddr);
+						addr_eq = module->Eq(stringf("$%s$rdtransen[%d][%d][%d]$d", memid_str, idx, i, sub), raddr, waddr, false, mem_src);
 					int pos = 0;
 					int ewidth = width << min_wide_log2;
 					int wsub = wide_write ? sub : 0;
@@ -981,10 +985,10 @@ Cell *Mem::extract_rdff(int idx, FfInitVals *initvals) {
 						SigSpec other = port.transparency_mask[i] ? wport.data.extract(pos + wsub * width, epos-pos) : Const(State::Sx, epos-pos);
 						SigSpec cond;
 						if (raddr != waddr)
-							cond = module->And(stringf("$%s$rdtransgate[%d][%d][%d][%d]$d", memid_str, idx, i, sub, pos), wport.en[pos + wsub * width], addr_eq);
+							cond = module->And(stringf("$%s$rdtransgate[%d][%d][%d][%d]$d", memid_str, idx, i, sub, pos), wport.en[pos + wsub * width], addr_eq, false, mem_src);
 						else
 							cond = wport.en[pos + wsub * width];
-						SigSpec merged = module->Mux(stringf("$%s$rdtransmux[%d][%d][%d][%d]$d", memid_str, idx, i, sub, pos), cur, other, cond);
+						SigSpec merged = module->Mux(stringf("$%s$rdtransmux[%d][%d][%d][%d]$d", memid_str, idx, i, sub, pos), cur, other, cond, mem_src);
 						sig_d.replace(pos + rsub * width, merged);
 						pos = epos;
 					}
@@ -994,6 +998,7 @@ Cell *Mem::extract_rdff(int idx, FfInitVals *initvals) {
 
 		IdString name = module->twines().add(stringf("$%s$rdreg[%d]", memid_str, idx));
 		FfData ff(module, initvals, name);
+		AttrTransfer::absorb(&ff, this);
 		ff.width = GetSize(port.data);
 		ff.has_clk = true;
 		ff.sig_clk = port.clk;
@@ -1168,7 +1173,9 @@ void Mem::emulate_transparency(int widx, int ridx, FfInitVals *initvals) {
 	// The write data FF doesn't need full reset/init behavior, as it'll be masked by
 	// the mux whenever this would be relevant.  It does, however, need to have the same
 	// clock enable signal as the read port.
-	SigSpec wdata_q = module->addWire(NEW_ID, GetSize(wport.data));
+	Wire *wdata_q_wire = module->addWire(NEW_ID, GetSize(wport.data));
+	wdata_q_wire->attributes.set_src(attributes.get_src());
+	SigSpec wdata_q = wdata_q_wire;
 	module->addDffe(NEW_ID, rport.clk, rport.en, wport.data, wdata_q, rport.clk_polarity, true);
 	for (int sub = 0; sub < (1 << max_wide_log2); sub += (1 << min_wide_log2)) {
 		SigSpec raddr = rport.addr;
@@ -1185,7 +1192,9 @@ void Mem::emulate_transparency(int widx, int ridx, FfInitVals *initvals) {
 		int ewidth = width << min_wide_log2;
 		int wsub = wide_write ? sub : 0;
 		int rsub = wide_write ? 0 : sub;
-		SigSpec rdata_a = module->addWire(NEW_ID, ewidth);
+		Wire *rdata_a_wire = module->addWire(NEW_ID, ewidth);
+		rdata_a_wire->attributes.set_src(attributes.get_src());
+		SigSpec rdata_a = rdata_a_wire;
 		while (pos < ewidth) {
 			int epos = pos;
 			while (epos < ewidth && wport.en[epos + wsub * width] == wport.en[pos + wsub * width])
@@ -1195,7 +1204,8 @@ void Mem::emulate_transparency(int widx, int ridx, FfInitVals *initvals) {
 				cond = module->And(NEW_ID, wport.en[pos + wsub * width], addr_eq);
 			else
 				cond = wport.en[pos + wsub * width];
-			SigSpec cond_q = module->addWire(NEW_ID);
+			Wire *cond_q = module->addWire(NEW_ID);
+			cond_q->attributes.set_src(attributes.get_src());
 			// The FF for storing the bypass enable signal must be carefully
 			// constructed to preserve the overall init/reset/enable behavior
 			// of the whole port.
@@ -1396,8 +1406,11 @@ void Mem::emulate_rden(int idx, FfInitVals *initvals) {
 	log_assert(port.clk_enable);
 	emulate_rd_ce_over_srst(idx);
 	Wire *new_data = module->addWire(NEW_ID, GetSize(port.data));
+	new_data->attributes.set_src(attributes.get_src());
 	Wire *prev_data = module->addWire(NEW_ID, GetSize(port.data));
+	prev_data->attributes.set_src(attributes.get_src());
 	Wire *sel = module->addWire(NEW_ID);
+	sel->attributes.set_src(attributes.get_src());
 	FfData ff_sel(module, initvals, NEW_ID);
 	FfData ff_data(module, initvals, NEW_ID);
 	ff_sel.width = 1;
@@ -1456,8 +1469,10 @@ void Mem::emulate_reset(int idx, bool emu_init, bool emu_arst, bool emu_srst, Ff
 	auto &port = rd_ports[idx];
 	if (emu_init && !port.init_value.is_fully_undef()) {
 		Wire *sel = module->addWire(NEW_ID);
+		sel->attributes.set_src(attributes.get_src());
 		FfData ff_sel(module, initvals, NEW_ID);
 		Wire *new_data = module->addWire(NEW_ID, GetSize(port.data));
+		new_data->attributes.set_src(attributes.get_src());
 		ff_sel.width = 1;
 		ff_sel.has_clk = true;
 		ff_sel.sig_clk = port.clk;

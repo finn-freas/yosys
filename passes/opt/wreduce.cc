@@ -512,6 +512,10 @@ struct WreduceWorker
 
 			log("Removed top %d bits (of %d) from wire %s.%s.\n", unused_top_bits, GetSize(w), module, w);
 			Wire *nw = module->addWire(NEW_ID, GetSize(w) - unused_top_bits);
+			std::vector<int> bits;
+			for (int i = 0; i < GetSize(nw); i++)
+				bits.push_back(i);
+			AttrTransfer::slice(nw, w, bits);
 			module->connect(nw, SigSpec(w).extract(0, GetSize(nw)));
 			module->swap_names(w, nw);
 		}
