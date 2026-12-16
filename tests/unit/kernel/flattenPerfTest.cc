@@ -89,7 +89,7 @@ RTLIL::Module *build_design(RTLIL::Design *design, int depth, int branch, int ch
 	RTLIL::Module *m = build_leaf(design, chain_length);
 	for (int level = depth - 1; level >= 0; level--)
 		m = build_level(design, m, level, branch);
-	m->set_bool_attribute(ID::top);
+	m->attributes.set_bool(ID::top);
 	return m;
 }
 

@@ -144,7 +144,7 @@ struct XilinxDffOptPass : public Pass {
 				for (auto port : cell->connections())
 					for (auto bit : port.second)
 						bit_uses[sigmap(bit)]++;
-				if (cell->get_bool_attribute(ID::keep))
+				if (cell->attributes.get_bool(ID::keep))
 					continue;
 				if (cell->type == ID(INV)) {
 					SigBit sigout = sigmap(cell->getPort(ID::O));
@@ -196,7 +196,7 @@ lut_sigin_done:
 					// Not a FF.
 					continue;
 				}
-				if (cell->get_bool_attribute(ID::keep))
+				if (cell->attributes.get_bool(ID::keep))
 					continue;
 
 				// Don't bother if D has more than one use.

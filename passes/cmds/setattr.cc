@@ -145,7 +145,7 @@ struct WbflipPass : public Pass {
 		extra_args(args, argidx, design);
 
 		for (auto *module : design->selected_modules(RTLIL::SELECT_ALL, RTLIL::SB_EXCL_BB_ONLY))
-			module->set_bool_attribute(ID::whitebox, !module->get_bool_attribute(ID::whitebox));
+			module->attributes.set_bool(ID::whitebox, !module->attributes.get_bool(ID::whitebox));
 	}
 } WbflipPass;
 

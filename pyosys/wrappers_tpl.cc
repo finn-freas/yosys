@@ -410,22 +410,69 @@ namespace pyosys {
 			cls.def_property_readonly(name, getter);
 	}
 
-	template<typename Owner>
-	static RTLIL::Const get_attribute(Owner &self, const NameArg &name)
+	static RTLIL::Const attribute_value(const AttributesView &view, const NameArg &name)
 	{
-		return export_attribute(&self, resolve_name(self, name, false)).value_or(RTLIL::Const());
+		return export_attribute({view.target.owner, view.target.object}, view_name(view, name, false)).value_or(RTLIL::Const());
 	}
 
-	template<typename Owner>
-	static void set_attribute(Owner &self, const NameArg &name, const RTLIL::Const &value)
+	static void set_attribute_value(AttributesView view, const NameArg &name, const RTLIL::Const &value)
 	{
-		import_attribute(&self, resolve_name(self, name, true), value);
+		view.set(view_name(view, name, true), value);
 	}
 
-	template<typename Owner>
-	static void unset_attribute(Owner &self, const NameArg &name)
+	static void unset_attribute(AttributesView view, const NameArg &name)
 	{
-		remove_attribute(&self, resolve_name(self, name, false));
+		view.erase(view_name(view, name, false));
+	}
+
+	static bool attribute_has(const AttributesView &view, const NameArg &name)
+	{
+		return view.target.object->attributes.has(view_name(view, name, false));
+	}
+
+	static void attribute_set_bool(AttributesView view, const NameArg &name, bool value)
+	{
+		if (value)
+			set_attribute_value(view, name, RTLIL::Const(1));
+		else
+			unset_attribute(view, name);
+	}
+
+	static void attribute_set_string(AttributesView view, const NameArg &name, const std::string &value)
+	{
+		if (value.empty())
+			unset_attribute(view, name);
+		else
+			set_attribute_value(view, name, RTLIL::Const(value));
+	}
+
+	static bool attribute_get_bool(const AttributesView &view, const NameArg &name) { return attribute_value(view, name).as_bool(); }
+	static std::string attribute_get_string(const AttributesView &view, const NameArg &name) { return attribute_value(view, name).decode_string(); }
+	static pool<std::string> attribute_get_strpool(const AttributesView &view, const NameArg &name) { return decode_strpool(attribute_value(view, name)); }
+	static std::vector<int> attribute_get_intvec(const AttributesView &view, const NameArg &name) { return decode_intvec(attribute_value(view, name)); }
+	static void attribute_set_intvec(AttributesView view, const NameArg &name, const std::vector<int> &data) { set_attribute_value(view, name, encode_intvec(data)); }
+	static std::vector<std::string> attribute_get_hdlname(const AttributesView &view) { return view.target.object->attributes.get_hdlname(); }
+	static void attribute_set_hdlname(AttributesView view, const std::vector<std::string> &hierarchy) { view.target.object->attributes.set_hdlname(hierarchy); }
+	static SrcRef attribute_src(const AttributesView &view) { return view.target.object->attributes.src(); }
+	static void attribute_set_src(AttributesView view, SrcRef ref) { view.target.object->attributes.set_src(ref); }
+	static bool attribute_has_src(const AttributesView &view) { return view.target.object->attributes.has_src(); }
+
+	static void bind_attributes_view(py::module &m)
+	{
+		bind_view<AttributesView>(m, "AttributesView", true)
+			.def("has", &attribute_has, py::arg("name"))
+			.def("get_bool", &attribute_get_bool, py::arg("name"))
+			.def("set_bool", &attribute_set_bool, py::arg("name"), py::arg("value") = true)
+			.def("get_string", &attribute_get_string, py::arg("name"))
+			.def("set_string", &attribute_set_string, py::arg("name"), py::arg("value"))
+			.def("get_strpool", &attribute_get_strpool, py::arg("name"))
+			.def("get_intvec", &attribute_get_intvec, py::arg("name"))
+			.def("set_intvec", &attribute_set_intvec, py::arg("name"), py::arg("data"))
+			.def("get_hdlname", &attribute_get_hdlname)
+			.def("set_hdlname", &attribute_set_hdlname, py::arg("hierarchy"))
+			.def("src", &attribute_src)
+			.def("set_src", &attribute_set_src, py::arg("ref"))
+			.def("has_src", &attribute_has_src);
 	}
 
 	template<typename Owner, typename PyClass>
@@ -433,24 +480,14 @@ namespace pyosys {
 	{
 		cls.def_property("attributes", [](Owner &self) { return AttributesView{&self}; }, [](Owner &self, py::object source) { view_assign(AttributesView{&self}, source); })
 			.def("srcs", &Owner::srcs, py::return_value_policy::reference_internal)
-			.def("has_attribute", [](Owner &self, const NameArg &name) { return export_attribute(&self, resolve_name(self, name, false)).has_value(); }, py::arg("name"))
-			.def("get_bool_attribute", [](Owner &self, const NameArg &name) { return get_attribute(self, name).as_bool(); }, py::arg("name"))
-			.def("get_string_attribute", [](Owner &self, const NameArg &name) { return get_attribute(self, name).decode_string(); }, py::arg("name"))
-			.def("get_strpool_attribute", [](Owner &self, const NameArg &name) { return decode_strpool(get_attribute(self, name)); }, py::arg("name"))
-			.def("get_intvec_attribute", [](Owner &self, const NameArg &name) { return decode_intvec(get_attribute(self, name)); }, py::arg("name"))
-			.def("set_intvec_attribute", [](Owner &self, const NameArg &name, const std::vector<int> &data) { set_attribute(self, name, encode_intvec(data)); }, py::arg("name"), py::arg("data"))
-			.def("set_bool_attribute", [](Owner &self, const NameArg &name, bool value) {
-				if (value)
-					set_attribute(self, name, RTLIL::Const(1));
-				else
-					unset_attribute(self, name);
-			}, py::arg("name"), py::arg("value") = true)
-			.def("set_string_attribute", [](Owner &self, const NameArg &name, const std::string &value) {
-				if (value.empty())
-					unset_attribute(self, name);
-				else
-					set_attribute(self, name, RTLIL::Const(value));
-			}, py::arg("name"), py::arg("value"));
+			.def("has_attribute", [](Owner &self, const NameArg &name) { return attribute_has(AttributesView{&self}, name); }, py::arg("name"))
+			.def("get_bool_attribute", [](Owner &self, const NameArg &name) { return attribute_get_bool(AttributesView{&self}, name); }, py::arg("name"))
+			.def("get_string_attribute", [](Owner &self, const NameArg &name) { return attribute_get_string(AttributesView{&self}, name); }, py::arg("name"))
+			.def("get_strpool_attribute", [](Owner &self, const NameArg &name) { return attribute_get_strpool(AttributesView{&self}, name); }, py::arg("name"))
+			.def("get_intvec_attribute", [](Owner &self, const NameArg &name) { return attribute_get_intvec(AttributesView{&self}, name); }, py::arg("name"))
+			.def("set_intvec_attribute", [](Owner &self, const NameArg &name, const std::vector<int> &data) { attribute_set_intvec(AttributesView{&self}, name, data); }, py::arg("name"), py::arg("data"))
+			.def("set_bool_attribute", [](Owner &self, const NameArg &name, bool value) { attribute_set_bool(AttributesView{&self}, name, value); }, py::arg("name"), py::arg("value") = true)
+			.def("set_string_attribute", [](Owner &self, const NameArg &name, const std::string &value) { attribute_set_string(AttributesView{&self}, name, value); }, py::arg("name"), py::arg("value"));
 	}
 
 	// Trampolines for Classes with Python-Overridable Virtual Methods
@@ -683,10 +720,7 @@ namespace pyosys {
 		// <!-- generated pymod-level code -->
 
 		bind_view<NameMapView<RTLIL::Const>>(m, "NameConstView", true);
-		bind_view<AttributesView>(m, "AttributesView", true)
-			.def("src", [](const AttributesView &v) { return v.target.object->attributes.src(); })
-			.def("set_src", [](AttributesView &v, SrcRef ref) { v.target.object->attributes.set_src(ref); }, py::arg("ref"))
-			.def("has_src", [](const AttributesView &v) { return v.target.object->attributes.has_src(); });
+		bind_attributes_view(m);
 		bind_view<NameMapView<RTLIL::SigSpec>>(m, "NameSigSpecView", false);
 		bind_view<NameMapView<RTLIL::Module *>>(m, "NameModuleView", false);
 		bind_view<NameMapView<RTLIL::Wire *>>(m, "NameWireView", false);

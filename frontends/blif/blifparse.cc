@@ -497,7 +497,7 @@ void parse_blif(RTLIL::Design *design, std::istream &f, IdString dff_name, int a
 				if (init[0] != '0' && init[0] != '1')
 					goto error;
 
-				if (blif_wire(n)->attributes.find(ID::init) == blif_wire(n)->attributes.end())
+				if (!blif_wire(n)->attributes.has(ID::init))
 					blif_wire(n)->attributes.emplace(ID::init, Const(init[0] == '1' ? 1 : 0, 1));
 				else
 					blif_wire(n)->attributes[ID::init] = Const(init[0] == '1' ? 1 : 0, 1);

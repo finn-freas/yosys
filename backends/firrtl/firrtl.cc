@@ -464,8 +464,8 @@ struct FirrtlWorker
 		// If this is a parameterized module, its parent module is encoded in the cell type
 		if (cell->type.begins_with("$paramod"))
 		{
-			log_assert(cell->has_attribute(ID::hdlname));
-			instanceOf = cell->get_string_attribute(ID::hdlname);
+			log_assert(cell->attributes.has(ID::hdlname));
+			instanceOf = cell->attributes.get_string(ID::hdlname);
 		}
 		else
 		{
@@ -574,7 +574,7 @@ struct FirrtlWorker
 			std::string wireFileinfo = getFileinfo(wire);
 
 			// If a wire has initial data, issue a warning since FIRRTL doesn't currently support it.
-			if (wire->attributes.count(ID::init)) {
+			if (wire->attributes.has(ID::init)) {
 				log_warning("Initial value (%s) for (%s.%s) not supported\n",
 							wire->attributes.at(ID::init).as_string(),
 							module, wire);
@@ -1252,7 +1252,7 @@ struct FirrtlBackend : public Backend {
 		for (auto module : design->modules()) {
 			names.make_id(module->name);
 			last = module;
-			if (top == nullptr && module->get_bool_attribute(ID::top)) {
+			if (top == nullptr && module->attributes.get_bool(ID::top)) {
 				top = module;
 			}
 			for (auto wire : module->wires())

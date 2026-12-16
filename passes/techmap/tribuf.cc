@@ -277,7 +277,7 @@ struct TribufWorker {
 			auto assert_cell = module->addAssert(name, module->Not(NEW_ID, conflict), SigSpec(true));
 
 			absorb_attributes(assert_cell, cell);
-			assert_cell->set_bool_attribute(ID::keep);
+			assert_cell->attributes.set_bool(ID::keep);
 
 			module->design->scratchpad_set_bool("tribuf.added_something", true);
 		}

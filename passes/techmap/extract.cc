@@ -340,9 +340,9 @@ RTLIL::Cell *replace(RTLIL::Module *needle, RTLIL::Module *haystack, SubCircuit:
 bool compareSortNeedleList(RTLIL::Module *left, RTLIL::Module *right)
 {
 	int left_idx = 0, right_idx = 0;
-	if (left->attributes.count(ID::extract_order) > 0)
+	if (left->attributes.has(ID::extract_order))
 		left_idx = left->attributes.at(ID::extract_order).as_int();
-	if (right->attributes.count(ID::extract_order) > 0)
+	if (right->attributes.has(ID::extract_order))
 		right_idx = right->attributes.at(ID::extract_order).as_int();
 	if (left_idx != right_idx)
 		return left_idx < right_idx;

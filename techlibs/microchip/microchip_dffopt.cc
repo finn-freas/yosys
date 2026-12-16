@@ -133,7 +133,7 @@ struct MicrochipDffOptPass : public Pass {
 				for (auto port : cell->connections())
 					for (auto bit : port.second)
 						bit_uses[sigmap(bit)]++;
-				if (cell->get_bool_attribute(ID::keep))
+				if (cell->attributes.get_bool(ID::keep))
 					continue;
 				if (cell->type == ID(INV)) {
 					SigBit sigout = sigmap(cell->getPort(ID::Y));
@@ -170,7 +170,7 @@ struct MicrochipDffOptPass : public Pass {
 					continue;
 				if (cell->getPort(ID(LAT)).is_fully_ones()) // skip latch
 					continue;
-				if (cell->get_bool_attribute(ID::keep)) // keep attribute
+				if (cell->attributes.get_bool(ID::keep)) // keep attribute
 					continue;
 				if (!cell->getPort(ID(ALn)).is_fully_ones()) // async FF
 					continue;

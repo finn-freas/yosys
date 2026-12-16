@@ -274,7 +274,7 @@ struct SatHelper
 
 			for (auto wire : module->wires())
 			{
-				if (wire->attributes.count(ID::init) == 0)
+				if (!wire->attributes.has(ID::init))
 					continue;
 
 				RTLIL::SigSpec lhs = sigmap(wire);

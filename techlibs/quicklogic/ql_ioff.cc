@@ -112,7 +112,7 @@ struct QlIoffPass : public Pass {
 						new_cell->setPort(ID::C, ioff_cells[i]->getPort(ID::C));
 						new_cell->setPort(ID::D, ioff_cells[i]->getPort(ID::D));
 						new_cell->setPort(ID::Q, sig_n[i]);
-						new_cell->set_bool_attribute(ID::keep);
+						new_cell->attributes.set_bool(ID::keep);
 					} else {
 						module->connect(sig_n[i], sig_o[i]);
 					}

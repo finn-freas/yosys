@@ -377,7 +377,7 @@ const pool<SigBit> &get_full_case_bits(SnippetSwCache &swcache, RTLIL::SwitchRul
 	{
 		pool<SigBit> bits;
 
-		if (sw->get_bool_attribute(ID::full_case))
+		if (sw->attributes.get_bool(ID::full_case))
 		{
 			bool first_case = true;
 
@@ -429,7 +429,7 @@ struct MuxTreeContext
 bool is_simple_parallel_case(RTLIL::SwitchRule *sw, dict<RTLIL::SwitchRule*, bool> &swpara)
 {
 	bool ret = true;
-	if (!sw->get_bool_attribute(ID::parallel_case)) {
+	if (!sw->attributes.get_bool(ID::parallel_case)) {
 		if (!swpara.count(sw)) {
 			pool<Const> case_values;
 			for (size_t i = 0; i < sw->cases.size(); i++) {

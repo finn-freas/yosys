@@ -640,26 +640,22 @@ struct RTLIL::AttrObject
 {
 	RTLIL::Attributes attributes;
 
-	bool has_attribute(ConstantPlainAttributeName name) const;
-
-	void set_bool_attribute(ConstantPlainAttributeName name, bool value=true);
-	bool get_bool_attribute(ConstantPlainAttributeName name) const;
+	// legacy
+	bool has_attribute(RTLIL::IdString name) const { return attributes.has(name); }
+	void set_bool_attribute(ConstantPlainAttributeName name, bool value=true) { attributes.set_bool(name, value); }
+	bool get_bool_attribute(ConstantPlainAttributeName name) const { return attributes.get_bool(name); }
+	void set_string_attribute(ConstantPlainAttributeName name, string value) { attributes.set_string(name, std::move(value)); }
+	string get_string_attribute(ConstantPlainAttributeName name) const { return attributes.get_string(name); }
+	pool<string> get_strpool_attribute(ConstantPlainAttributeName name) const { return attributes.get_strpool(name); }
+	void set_hdlname_attribute(const vector<string> &hierarchy) { attributes.set_hdlname(hierarchy); }
+	vector<string> get_hdlname_attribute() const { return attributes.get_hdlname(); }
+	void set_intvec_attribute(ConstantPlainAttributeName name, const vector<int> &data) { attributes.set_intvec(name, data); }
+	vector<int> get_intvec_attribute(ConstantPlainAttributeName name) const { return attributes.get_intvec(name); }
 
 	[[deprecated("Use Module::get_blackbox_attribute() instead.")]]
 	bool get_blackbox_attribute(bool ignore_wb=false) const {
-		return get_bool_attribute(ID::blackbox) || (!ignore_wb && get_bool_attribute(ID::whitebox));
+		return attributes.get_bool(ID::blackbox) || (!ignore_wb && attributes.get_bool(ID::whitebox));
 	}
-
-	void set_string_attribute(ConstantPlainAttributeName name, string value);
-	string get_string_attribute(ConstantPlainAttributeName name) const;
-
-	pool<string> get_strpool_attribute(ConstantPlainAttributeName name) const;
-
-	void set_hdlname_attribute(const vector<string> &hierarchy);
-	vector<string> get_hdlname_attribute() const;
-
-	void set_intvec_attribute(ConstantPlainAttributeName name, const vector<int> &data);
-	vector<int> get_intvec_attribute(ConstantPlainAttributeName name) const;
 };
 
 #include "kernel/rtlil_twine_compat.h"
@@ -1547,7 +1543,7 @@ public:
 	virtual void makeblackbox();
 
 	bool get_blackbox_attribute(bool ignore_wb=false) const {
-		return get_bool_attribute(ID::blackbox) || (!ignore_wb && get_bool_attribute(ID::whitebox));
+		return attributes.get_bool(ID::blackbox) || (!ignore_wb && attributes.get_bool(ID::whitebox));
 	}
 
 	void connect(const RTLIL::SigSig &conn);

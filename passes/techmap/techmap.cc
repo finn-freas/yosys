@@ -173,8 +173,8 @@ struct TechmapWorker
 				record.wire = w;
 				record.value = w;
 				result[w->name].push_back(record);
-				w->set_bool_attribute(ID::keep);
-				w->set_bool_attribute(ID::_techmap_special_);
+				w->attributes.set_bool(ID::keep);
+				w->attributes.set_bool(ID::_techmap_special_);
 			}
 		}
 
@@ -239,7 +239,7 @@ struct TechmapWorker
 				positional_ports.emplace(posportref, tpl_w->name);
 
 				IdString tpl_portname = module->twines().find_from(tpl->twines(), tpl_w->name);
-				if (tpl_w->get_bool_attribute(ID::techmap_autopurge) &&
+				if (tpl_w->attributes.get_bool(ID::techmap_autopurge) &&
 						(!cell->hasPort(tpl_portname) || !GetSize(cell->getPort(tpl_portname))) &&
 						(!cell->hasPort(posportref) || !GetSize(cell->getPort(posportref))))
 				{
@@ -264,7 +264,7 @@ struct TechmapWorker
 				w->port_output = false;
 				w->port_id = 0;
 				w->attributes.erase(ID::techmap_autopurge);
-				if (tpl_w->get_bool_attribute(ID::_techmap_special_)) {
+				if (tpl_w->attributes.get_bool(ID::_techmap_special_)) {
 					w->attributes.clear();
 				}
 				if (w->attributes.has_src())
@@ -358,9 +358,7 @@ struct TechmapWorker
 				extra_connect = SigSig();
 			}
 
-			for (auto &attr : w->attributes) {
-				if (attr.first == ID::src)
-					continue;
+			if (!w->attributes.empty()) {
 				auto lhs = GetSize(extra_connect.first);
 				auto rhs = GetSize(extra_connect.second);
 				if (lhs > rhs)
@@ -368,7 +366,6 @@ struct TechmapWorker
 				else if (rhs > lhs)
 					extra_connect.second.remove(lhs, rhs-lhs);
 				module->connect(extra_connect);
-				break;
 			}
 		}
 
@@ -388,8 +385,8 @@ struct TechmapWorker
 			RTLIL::Cell *c = module->addCell(c_ref, tpl_cell);
 			design->select(module, c);
 
-			if (c->type == ID::_TECHMAP_PLACEHOLDER_ && tpl_cell->has_attribute(ID::techmap_chtype)) {
-				c->type = module->twines().add(RTLIL::escape_id(tpl_cell->get_string_attribute(ID::techmap_chtype)));
+			if (c->type == ID::_TECHMAP_PLACEHOLDER_ && tpl_cell->attributes.has(ID::techmap_chtype)) {
+				c->type = module->twines().add(RTLIL::escape_id(tpl_cell->attributes.get_string(ID::techmap_chtype)));
 				c->attributes.erase(ID::techmap_chtype);
 			}
 
@@ -537,13 +534,13 @@ struct TechmapWorker
 
 				std::string extmapper_name;
 
-				if (tpl->get_bool_attribute(ID::techmap_simplemap))
+				if (tpl->attributes.get_bool(ID::techmap_simplemap))
 					extmapper_name = "simplemap";
 
-				if (tpl->get_bool_attribute(ID::techmap_maccmap))
+				if (tpl->attributes.get_bool(ID::techmap_maccmap))
 					extmapper_name = "maccmap";
 
-				if (tpl->attributes.count(ID::techmap_wrap))
+				if (tpl->attributes.has(ID::techmap_wrap))
 					extmapper_name = "wrap";
 
 				if (!extmapper_name.empty())
@@ -1282,7 +1279,7 @@ struct TechmapPass : public Pass {
 
 		dict<IdString, pool<IdString>> celltypeMap;
 		for (auto module : map->modules()) {
-			if (module->attributes.count(ID::techmap_celltype) && !module->attributes.at(ID::techmap_celltype).empty()) {
+			if (module->attributes.has(ID::techmap_celltype) && !module->attributes.at(ID::techmap_celltype).empty()) {
 				char *p = strdup(module->attributes.at(ID::techmap_celltype).decode_string().c_str());
 				for (char *q = strtok(p, " \t\r\n"); q; q = strtok(nullptr, " \t\r\n")) {
 					std::vector<std::string> queue;

@@ -122,7 +122,7 @@ dict<RTLIL::IdString, RTLIL::Const> scopeinfo_attributes(const RTLIL::Cell *scop
 	size_t prefix_len = strlen(prefix);
 	TwinePool &twines = scopeinfo->twines();
 
-	for (auto const &entry : scopeinfo->attributes) {
+	for (auto const &entry : RTLIL::PlainAttributeAccess::of(scopeinfo->attributes)) {
 		std::string name = twines.str(entry.first);
 		if (name.compare(0, prefix_len, prefix) != 0)
 			continue;

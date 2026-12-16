@@ -339,7 +339,7 @@ std::vector<IdString> parse_hdlname(const O* object)
 	TwinePool &twines = object->design()->twines();
 	IdString name = object->name;
 	std::vector<IdString> path;
-	for (auto const &item : object->get_hdlname_attribute())
+	for (auto const &item : object->attributes.get_hdlname())
 		path.push_back(twines.add("\\" + item));
 	bool synthetic = !name.isPublic() && !object->name.begins_with("$paramod")
 			&& !object->name.begins_with("$abstract");
@@ -358,14 +358,14 @@ std::pair<std::vector<IdString>, IdString> parse_scopename(const O* object)
 	TwinePool &twines = object->design()->twines();
 	std::vector<IdString> path;
 	IdString trailing = object->name;
-	for (auto const &item : object->get_hdlname_attribute())
+	for (auto const &item : object->attributes.get_hdlname())
 		path.push_back(twines.add("\\" + item));
 	if (!path.empty()) {
 		if (object->name.isPublic() || object->name.begins_with("$paramod") || object->name.begins_with("$abstract"))
 			trailing = path.back();
 		path.pop_back();
 	} else {
-		for (auto const &item : split_tokens(object->get_string_attribute(ID(scopename)), " "))
+		for (auto const &item : split_tokens(object->attributes.get_string(ID(scopename)), " "))
 			path.push_back(twines.add("\\" + item));
 	}
 	return {path, trailing};

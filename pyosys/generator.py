@@ -193,7 +193,7 @@ pyosys_headers = [
 				string_expr="s.as_string()",
 				denylist=frozenset({"bits", "bitvectorize"}),
 			),
-			PyosysClass("AttrObject", denylist=frozenset({"get_blackbox_attribute", "attributes"})),
+			PyosysClass("AttrObject", denylist=frozenset({"get_blackbox_attribute", "attributes", "has_attribute"})),
 			PyosysClass("ModuleChild", flatten_only=True, denylist=frozenset({"srcs"})),
 			PyosysClass("Selection"),
 			# PyosysClass("Monitor"), # Virtual methods, manually bridged

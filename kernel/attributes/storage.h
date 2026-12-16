@@ -42,15 +42,32 @@ struct RTLIL::Attributes
 	RTLIL::Const &at(ConstantPlainAttributeName name) { return entries_.at(name.id); }
 	const RTLIL::Const &at(ConstantPlainAttributeName name) const { return entries_.at(name.id); }
 	const RTLIL::Const &at(ConstantPlainAttributeName name, const RTLIL::Const &defval) const { return entries_.at(name.id, defval); }
+	std::pair<iterator, bool> emplace(ConstantPlainAttributeName name, RTLIL::Const value) { return entries_.emplace(name.id, std::move(value)); }
+	int erase(ConstantPlainAttributeName name) { return entries_.erase(name.id); }
+	bool has(RTLIL::IdString name) const { return name == ID::src ? has_src() : entries_.count(name) != 0; }
+
+	void set_bool(ConstantPlainAttributeName name, bool value = true);
+	bool get_bool(ConstantPlainAttributeName name) const;
+	void set_string(ConstantPlainAttributeName name, std::string value);
+	std::string get_string(ConstantPlainAttributeName name) const;
+	pool<std::string> get_strpool(ConstantPlainAttributeName name) const;
+	void set_hdlname(const std::vector<std::string> &hierarchy);
+	std::vector<std::string> get_hdlname() const;
+	void set_intvec(ConstantPlainAttributeName name, const std::vector<int> &data);
+	std::vector<int> get_intvec(ConstantPlainAttributeName name) const;
+
+	SrcRef src() const { return src_; }
+	void set_src(SrcRef ref) { src_ = ref; }
+	bool has_src() const { return src_ != SrcRef::Null; }
+	void clear() { entries_.clear(); src_ = SrcRef::Null; }
+
+	// legacy, plain attributes only
 	int count(ConstantPlainAttributeName name) const { return entries_.count(name.id); }
 	iterator find(ConstantPlainAttributeName name) { return entries_.find(name.id); }
 	const_iterator find(ConstantPlainAttributeName name) const { return entries_.find(name.id); }
-	int erase(ConstantPlainAttributeName name) { return entries_.erase(name.id); }
 	iterator erase(iterator it) { return entries_.erase(it); }
-	std::pair<iterator, bool> emplace(ConstantPlainAttributeName name, RTLIL::Const value) { return entries_.emplace(name.id, std::move(value)); }
 	[[deprecated("Use emplace with a constant name like ID::keep, or import_attribute for a name held in a variable.")]]
 	std::pair<iterator, bool> insert(const std::pair<RTLIL::IdString, RTLIL::Const> &entry) { log_assert(!is_specialized_attribute(entry.first)); return entries_.insert(entry); }
-
 	iterator begin() { return entries_.begin(); }
 	iterator end() { return entries_.end(); }
 	const_iterator begin() const { return entries_.begin(); }
@@ -59,11 +76,6 @@ struct RTLIL::Attributes
 	auto rend() const { return entries_.rend(); }
 	bool empty() const { return entries_.empty(); }
 	int size() const { return entries_.size(); }
-
-	SrcRef src() const { return src_; }
-	void set_src(SrcRef ref) { src_ = ref; }
-	bool has_src() const { return src_ != SrcRef::Null; }
-	void clear() { entries_.clear(); src_ = SrcRef::Null; }
 
 private:
 	friend struct AttrObject;

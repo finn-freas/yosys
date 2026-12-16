@@ -272,11 +272,11 @@ struct MemoryMapWorker
 				wire_names.insert(w_out->name.str());
 
 				if (formal && mem.packed && mem.cell->name.isPublic()) {
-					auto hdlname = mem.cell->get_hdlname_attribute();
+					auto hdlname = mem.cell->attributes.get_hdlname();
 					if (hdlname.empty())
 						hdlname.push_back(mem.cell->name.unescape());
 					hdlname.push_back(stringf("[%d]", addr));
-					w_out->set_hdlname_attribute(hdlname);
+					w_out->attributes.set_hdlname(hdlname);
 				}
 
 				if (!w_init.is_fully_undef())

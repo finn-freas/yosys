@@ -639,42 +639,32 @@ RTLIL::Const RTLIL::Const::extract(int offset, int len, RTLIL::State padding) co
 }
 #undef check /* check(condition) for Const */
 
-bool RTLIL::AttrObject::has_attribute(ConstantPlainAttributeName name) const
-{
-	return attributes.count(name);
-}
-
-void RTLIL::AttrObject::set_bool_attribute(ConstantPlainAttributeName name, bool value)
+void RTLIL::Attributes::set_bool(ConstantPlainAttributeName name, bool value)
 {
 	if (value)
-		attributes[name] = RTLIL::Const(1);
+		entries_[name.id] = RTLIL::Const(1);
 	else
-		attributes.erase(name);
+		entries_.erase(name.id);
 }
 
-bool RTLIL::AttrObject::get_bool_attribute(ConstantPlainAttributeName name) const
+bool RTLIL::Attributes::get_bool(ConstantPlainAttributeName name) const
 {
-	const auto it = attributes.find(name);
-	if (it == attributes.end())
-		return false;
-	return it->second.as_bool();
+	auto it = entries_.find(name.id);
+	return it != entries_.end() && it->second.as_bool();
 }
 
-void RTLIL::AttrObject::set_string_attribute(ConstantPlainAttributeName name, string value)
+void RTLIL::Attributes::set_string(ConstantPlainAttributeName name, std::string value)
 {
 	if (value.empty())
-		attributes.erase(name);
+		entries_.erase(name.id);
 	else
-		attributes[name] = value;
+		entries_[name.id] = value;
 }
 
-string RTLIL::AttrObject::get_string_attribute(ConstantPlainAttributeName name) const
+std::string RTLIL::Attributes::get_string(ConstantPlainAttributeName name) const
 {
-	std::string value;
-	const auto it = attributes.find(name);
-	if (it != attributes.end())
-		value = it->second.decode_string();
-	return value;
+	auto it = entries_.find(name.id);
+	return it == entries_.end() ? std::string() : it->second.decode_string();
 }
 
 namespace {
@@ -730,7 +720,7 @@ size_t RTLIL::Design::gc_twines()
 	};
 
 	walk_attr_objects(this, [&](const RTLIL::AttrObject *obj) {
-		for (auto &attr : obj->attributes)
+		for (auto &attr : RTLIL::PlainAttributeAccess::of(obj->attributes))
 			root(attr.first);
 		src_root(obj->attributes.src());
 	});
@@ -817,37 +807,37 @@ size_t RTLIL::Design::gc_twines()
 
 
 
-pool<string> RTLIL::AttrObject::get_strpool_attribute(ConstantPlainAttributeName name) const
+pool<std::string> RTLIL::Attributes::get_strpool(ConstantPlainAttributeName name) const
 {
-	auto it = attributes.find(name);
-	return it == attributes.end() ? pool<string>() : decode_strpool(it->second);
+	auto it = entries_.find(name.id);
+	return it == entries_.end() ? pool<std::string>() : decode_strpool(it->second);
 }
 
-void RTLIL::AttrObject::set_hdlname_attribute(const vector<string> &hierarchy)
+void RTLIL::Attributes::set_hdlname(const std::vector<std::string> &hierarchy)
 {
-	string attrval;
+	std::string value;
 	for (const auto &ident : hierarchy) {
-		if (!attrval.empty())
-			attrval += " ";
-		attrval += ident;
+		if (!value.empty())
+			value += " ";
+		value += ident;
 	}
-	set_string_attribute(ID::hdlname, attrval);
+	set_string(ID::hdlname, value);
 }
 
-vector<string> RTLIL::AttrObject::get_hdlname_attribute() const
+std::vector<std::string> RTLIL::Attributes::get_hdlname() const
 {
-	return split_tokens(get_string_attribute(ID::hdlname), " ");
+	return split_tokens(get_string(ID::hdlname), " ");
 }
 
-void RTLIL::AttrObject::set_intvec_attribute(ConstantPlainAttributeName name, const vector<int> &data)
+void RTLIL::Attributes::set_intvec(ConstantPlainAttributeName name, const std::vector<int> &data)
 {
-	attributes[name] = encode_intvec(data);
+	entries_[name.id] = encode_intvec(data);
 }
 
-vector<int> RTLIL::AttrObject::get_intvec_attribute(ConstantPlainAttributeName name) const
+std::vector<int> RTLIL::Attributes::get_intvec(ConstantPlainAttributeName name) const
 {
-	auto it = attributes.find(name);
-	return it == attributes.end() ? vector<int>() : decode_intvec(it->second);
+	auto it = entries_.find(name.id);
+	return it == entries_.end() ? std::vector<int>() : decode_intvec(it->second);
 }
 
 bool RTLIL::Selection::boxed_module(RTLIL::IdString mod_name) const
@@ -1041,7 +1031,7 @@ RTLIL::Module *RTLIL::Design::top_module() const
 	int module_count = 0;
 
 	for (auto mod : selected_modules()) {
-		if (mod->get_bool_attribute(ID::top))
+		if (mod->attributes.get_bool(ID::top))
 			return mod;
 		module_count++;
 		module = mod;
@@ -1384,7 +1374,7 @@ void RTLIL::Module::makeblackbox()
 	connections_.clear();
 
 	remove(delwires);
-	set_bool_attribute(ID::blackbox);
+	attributes.set_bool(ID::blackbox);
 }
 
 void RTLIL::Module::expand_interfaces(RTLIL::Design *, const dict<RTLIL::IdString, RTLIL::Module *> &)
@@ -4400,8 +4390,8 @@ void RTLIL::Cell::fixup_parameters(bool set_a_signed, bool set_b_signed)
 }
 
 bool RTLIL::Cell::has_keep_attr() const {
-	return get_bool_attribute(ID::keep) || (module && module->design && module->design->module(type.ref()) &&
-			module->design->module(type.ref())->get_bool_attribute(ID::keep));
+	return attributes.get_bool(ID::keep) || (module && module->design && module->design->module(type.ref()) &&
+			module->design->module(type.ref())->attributes.get_bool(ID::keep));
 }
 
 bool RTLIL::Cell::has_memid() const

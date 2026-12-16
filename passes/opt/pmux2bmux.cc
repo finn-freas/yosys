@@ -70,7 +70,7 @@ struct Pmux2BmuxPass : public Pass {
 
 			pool<Cell *> cells_to_remove;
 			for (auto pmux : module->selected_cells()) {
-				if (pmux->type != ID($pmux) || pmux->get_bool_attribute(ID::keep))
+				if (pmux->type != ID($pmux) || pmux->attributes.get_bool(ID::keep))
 					continue;
 
 				SigSpec s = sigmap(pmux->getPort(ID::S));

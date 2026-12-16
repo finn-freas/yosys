@@ -49,3 +49,16 @@ assert c.parameters["\\WIDTH"].as_int() == 7
 assert "\\WIDTH" in c.parameters and len(c.parameters) == 1
 del c.parameters["\\WIDTH"]
 assert not c.hasParam("\\WIDTH")
+
+w.attributes.set_bool("\\flag")
+assert w.attributes.get_bool("\\flag") and w.attributes.has("\\flag")
+w.attributes.set_bool("\\flag", False)
+assert not w.attributes.has("\\flag")
+w.attributes.set_string("\\note", "y")
+assert w.attributes.get_string("\\note") == "y"
+w.attributes.set_intvec("\\vec", [4, 5])
+assert list(w.attributes.get_intvec("\\vec")) == [4, 5]
+w.attributes.set_hdlname(["a", "b"])
+assert list(w.attributes.get_hdlname()) == ["a", "b"]
+w.attributes["\\src"] = ys.Const("top.v:3.1-3.5")
+assert w.attributes.has("\\src") and w.attributes.has_src()

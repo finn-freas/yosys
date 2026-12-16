@@ -1243,7 +1243,7 @@ static RTLIL::Module *process_module(RTLIL::Design *design, AstNode *ast, bool d
 	module->ast = nullptr;
 	module->name = design->twines().add(ast->str);
 	set_src(module, ast);
-	module->set_bool_attribute(ID::cells_not_processed);
+	module->attributes.set_bool(ID::cells_not_processed);
 
 	current_ast_mod = ast;
 	std::unique_ptr<AstNode> ast_before_simplify;
@@ -1417,7 +1417,7 @@ static RTLIL::Module *process_module(RTLIL::Design *design, AstNode *ast, bool d
 	}
 
 	if (ast->type == AST_INTERFACE)
-		module->set_bool_attribute(ID::is_interface);
+		module->attributes.set_bool(ID::is_interface);
 	module->ast = std::move(ast_before_simplify);
 	module->nolatches = flag_nolatches;
 	module->nomeminit = flag_nomeminit;
@@ -1457,12 +1457,12 @@ AST_INTERNAL::process_and_replace_module(RTLIL::Design *design,
 		 << ast_autoidx();
 
 	design->rename(old_module, new_name.str());
-	old_module->set_bool_attribute(ID::to_delete);
+	old_module->attributes.set_bool(ID::to_delete);
 
 	// Check if the module was the top module. If it was, we need to remove
 	// the top attribute and put it on the new module.
 	bool is_top = false;
-	if (old_module->get_bool_attribute(ID::initial_top)) {
+	if (old_module->attributes.get_bool(ID::initial_top)) {
 		old_module->attributes.erase(ID::initial_top);
 		is_top = true;
 	}
@@ -1471,7 +1471,7 @@ AST_INTERNAL::process_and_replace_module(RTLIL::Design *design,
 	RTLIL::Module* new_module = process_module(design, new_ast, false, std::move(original_ast));
 
 	if (is_top)
-		new_module->set_bool_attribute(ID::top);
+		new_module->attributes.set_bool(ID::top);
 
 	return new_module;
 }
@@ -1577,7 +1577,7 @@ void AST::process(RTLIL::Design *design, AstNode *ast, bool nodisplay, bool dump
 					continue;
 				} else {
 					log("Replacing existing%s module `%s' at %s.\n",
-							existing_mod->get_bool_attribute(ID::blackbox) ? " blackbox" : "",
+							existing_mod->attributes.get_bool(ID::blackbox) ? " blackbox" : "",
 							child->str, child->loc_string());
 					design->remove(existing_mod);
 				}
@@ -1686,7 +1686,7 @@ bool AstModule::reprocess_if_necessary(RTLIL::Design *design)
 	DesignScope design_scope(design);
 	for (const RTLIL::Cell *cell : cells())
 	{
-		std::string modname = cell->get_string_attribute(ID::reprocess_after);
+		std::string modname = cell->attributes.get_string(ID::reprocess_after);
 		if (modname.empty())
 			continue;
 		IdString mod_ref = design->twines().find(modname);
@@ -1773,7 +1773,7 @@ void AstModule::expand_interfaces(RTLIL::Design *design, const dict<RTLIL::IdStr
 		process_and_replace_module(design, this, new_ast.get(), std::move(ast_before_replacing_interface_ports));
 
 	// Set the attribute "interfaces_replaced_in_module" so that it does not happen again.
-	new_module->set_bool_attribute(ID::interfaces_replaced_in_module);
+	new_module->attributes.set_bool(ID::interfaces_replaced_in_module);
 }
 
 // create a new parametric module (when needed) and return the name of the generated module - WITH support for interfaces
@@ -1847,7 +1847,7 @@ RTLIL::IdString AstModule::derive(RTLIL::Design *design, const dict<RTLIL::IdStr
 				// We copy the cell of the interface to the sub-module such that it
 				//   can further be found if it is propagated down to sub-sub-modules etc.
 				RTLIL::Cell *new_subcell = mod->addCell(intf.first, intf.second->name);
-				new_subcell->set_bool_attribute(ID::is_interface);
+				new_subcell->attributes.set_bool(ID::is_interface);
 			}
 			else {
 				log_error("No port with matching name found (%s) in %s. Stopping\n", mod->twines().str(intf.first), modname);
@@ -1856,7 +1856,7 @@ RTLIL::IdString AstModule::derive(RTLIL::Design *design, const dict<RTLIL::IdStr
 
 		// If any interfaces were replaced, set the attribute 'interfaces_replaced_in_module':
 		if (interfaces.size() > 0) {
-			mod->set_bool_attribute(ID::interfaces_replaced_in_module);
+			mod->attributes.set_bool(ID::interfaces_replaced_in_module);
 		}
 
 	} else {
@@ -1871,7 +1871,7 @@ RTLIL::IdString AstModule::derive(RTLIL::Design *design, const dict<RTLIL::IdStr
 RTLIL::IdString AstModule::derive(RTLIL::Design *design, const dict<RTLIL::IdString, RTLIL::Const> &parameters, bool /*mayfail*/)
 {
 	DesignScope design_scope(design);
-	bool quiet = lib || attributes.count(ID::blackbox) || attributes.count(ID::whitebox);
+	bool quiet = lib || attributes.has(ID::blackbox) || attributes.has(ID::whitebox);
 
 	std::unique_ptr<AstNode> new_ast = NULL;
 	std::string modname = derive_common(design, parameters, &new_ast, quiet);

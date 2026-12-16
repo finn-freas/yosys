@@ -59,10 +59,11 @@ ExportedAttributes::ExportedAttributes(AttrSource source)
 	for (RTLIL::IdString id : RTLIL::specialized_attributes)
 		if (std::optional<RTLIL::Const> value = export_attribute(source, id))
 			specialized_values.emplace_back(id, std::move(*value));
-	entries.reserve(specialized_values.size() + source.object->attributes.size());
+	const auto &plain = RTLIL::PlainAttributeAccess::of(source.object->attributes);
+	entries.reserve(specialized_values.size() + plain.size());
 	for (auto &[id, value] : specialized_values)
 		entries.push_back({id, value});
-	for (auto &[id, value] : source.object->attributes)
+	for (auto &[id, value] : plain)
 		entries.push_back({id, value});
 }
 

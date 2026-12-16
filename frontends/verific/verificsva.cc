@@ -1859,7 +1859,7 @@ struct VerificSvaImporter
 				if (mode_cover) c = module->addCover(root_name, sig_a_q, sig_en_q);
 
 				if (c) {
-					c->set_bool_attribute(ID(keep));
+					c->attributes.set_bool(ID(keep));
 					importer->import_attributes(c, root);
 				}
 			}
@@ -1891,7 +1891,7 @@ struct VerificSvaImporter
 
 				if (c) {
 					importer->import_attributes(c, root);
-					c->set_bool_attribute(ID(unsupported_sva));
+					c->attributes.set_bool(ID(unsupported_sva));
 				}
 
 				importer->num_sva_continue++;

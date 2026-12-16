@@ -163,7 +163,7 @@ struct AlumaccWorker
 
 		// merging through a kept wire would leave the old cell alive next to the $macc
 		for (auto wire : module->wires())
-			if (wire->get_bool_attribute(ID::keep))
+			if (wire->attributes.get_bool(ID::keep))
 				for (auto bit : sigmap(wire))
 					bit_users[bit]++;
 

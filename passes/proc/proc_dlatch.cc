@@ -85,7 +85,7 @@ struct proc_dlatch_db_t
 			if (wire->port_input)
 				for (auto bit : sigmap(wire))
 					sigusers[bit]++;
-			if (wire->port_output || wire->get_bool_attribute(ID::keep))
+			if (wire->port_output || wire->attributes.get_bool(ID::keep))
 				count_extra_readers(wire);
 		}
 
@@ -570,7 +570,7 @@ void proc_dlatch(proc_dlatch_db_t &db, RTLIL::Process *proc, LatchPolicy policy)
 			continue;
 		}
 
-		if (proc->get_bool_attribute(ID::always_ff))
+		if (proc->attributes.get_bool(ID::always_ff))
 			log_error("Found non edge/level sensitive event in always_ff process `%s.%s'.\n",
 					db.module->name, proc->name);
 
@@ -591,7 +591,7 @@ void proc_dlatch(proc_dlatch_db_t &db, RTLIL::Process *proc, LatchPolicy policy)
 		sr->actions.clear();
 	}
 
-	bool may_drop_latch = !proc->get_bool_attribute(ID::always_latch);
+	bool may_drop_latch = !proc->attributes.get_bool(ID::always_latch);
 
 	latches_out_in.sort();
 	for (auto &it : latches_out_in) {
@@ -634,12 +634,12 @@ void proc_dlatch(proc_dlatch_db_t &db, RTLIL::Process *proc, LatchPolicy policy)
 		SigSpec lhs = chunk, rhs = nolatches_bits.second.extract(offset, chunk.width);
 		bool is_nosync = true;
 		for (auto bit : lhs)
-			if (bit.wire == nullptr || !bit.wire->get_bool_attribute(ID::nosync)) {
+			if (bit.wire == nullptr || !bit.wire->attributes.get_bool(ID::nosync)) {
 				is_nosync = false;
 				break;
 			}
 
-		if (proc->get_bool_attribute(ID::always_latch) && !is_nosync)
+		if (proc->attributes.get_bool(ID::always_latch) && !is_nosync)
 			log_error("No latch inferred for signal `%s.%s' from always_latch process `%s.%s'.\n",
 					db.module->name, log_signal(lhs), db.module->name, proc->name);
 		else if (!is_nosync)
@@ -690,14 +690,14 @@ void proc_dlatch(proc_dlatch_db_t &db, RTLIL::Process *proc, LatchPolicy policy)
 			else
 				cell = db.module->addDlatch(NEW_ID, en, rhs, lhs);
 			cell->attributes.set_src(src);
-			if (proc->get_bool_attribute(ID::always_latch))
-				cell->set_bool_attribute(ID::always_latch);
+			if (proc->attributes.get_bool(ID::always_latch))
+				cell->attributes.set_bool(ID::always_latch);
 			db.generated_dlatches.insert(cell);
 
-			if (proc->get_bool_attribute(ID::always_comb))
+			if (proc->attributes.get_bool(ID::always_comb))
 				log_error("Latch inferred for signal `%s.%s' from always_comb process `%s.%s'.\n",
 						db.module->name, log_signal(lhs), db.module->name, proc->name);
-			else if (proc->get_bool_attribute(ID::always_latch))
+			else if (proc->attributes.get_bool(ID::always_latch))
 				log("Latch inferred for signal `%s.%s' from always_latch process `%s.%s': %s\n",
 						db.module->name, log_signal(lhs), db.module->name, proc->name, cell);
 			else if (policy == LatchPolicy::Error)

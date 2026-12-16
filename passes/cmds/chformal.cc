@@ -256,7 +256,7 @@ struct ChformalPass : public Pass {
 
 				for (auto wire : module->wires())
 				{
-					if (wire->attributes.count(ID::init) == 0)
+					if (!wire->attributes.has(ID::init))
 						continue;
 
 					SigSpec initsig = sigmap(wire);

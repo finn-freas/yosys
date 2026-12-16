@@ -178,7 +178,7 @@ private:
 	}
 
 	void create_glift_logic() {
-		if (module->get_bool_attribute(glift_attribute_name))
+		if (module->attributes.get_bool(glift_attribute_name))
 			return;
 
 		std::vector<RTLIL::SigSig> connections(module->connections());
@@ -386,8 +386,8 @@ private:
 				meta_mux_select_sums.swap(meta_mux_select_sums_buf);
 			}
 			if (meta_mux_select_sums.size() > 0) {
-				meta_mux_select_sums[0].as_wire()->set_bool_attribute(ID::minimize);
-				meta_mux_select_sums[0].as_wire()->set_bool_attribute(ID::keep);
+				meta_mux_select_sums[0].as_wire()->attributes.set_bool(ID::minimize);
+				meta_mux_select_sums[0].as_wire()->attributes.set_bool(ID::keep);
 				module->rename(meta_mux_select_sums[0].as_wire(), cost_model_wire_name);
 			}
 		}
@@ -402,7 +402,7 @@ private:
 		for (auto &output : new_taint_outputs)
 			output->port_output = true;
 		module->fixup_ports(); //we have some new taint signals in the module interface
-		module->set_bool_attribute(glift_attribute_name, true);
+		module->attributes.set_bool(glift_attribute_name, true);
 	}
 
 public:

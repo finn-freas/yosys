@@ -159,7 +159,7 @@ void RTLIL_BACKEND::dump_attributes(std::ostream &f, std::string indent, AttrSou
 			f << stringf("  # %s", source.owner->srcs().str(id));
 		f << stringf("\n");
 	}
-	for (const auto& [name, value] : reversed(obj->attributes))
+	for (const auto& [name, value] : reversed(RTLIL::PlainAttributeAccess::of(obj->attributes)))
 		dump_attribute(f, indent, design, name, value, mode);
 }
 

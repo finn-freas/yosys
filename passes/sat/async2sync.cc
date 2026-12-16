@@ -125,7 +125,7 @@ struct Async2syncPass : public Pass {
 					cell->setParam(ID::TRG_ENABLE, false);
 					cell->setParam(ID::TRG_WIDTH, 0);
 					cell->setParam(ID::TRG_POLARITY, false);
-					cell->set_bool_attribute(ID(trg_on_gclk));
+					cell->attributes.set_bool(ID(trg_on_gclk));
 					continue;
 				}
 

@@ -271,14 +271,14 @@ QbfSolutionType qbf_solve(RTLIL::Module *mod, const QbfSolveOptions &opt) {
 
 	//Find the wire to be optimized, if any:
 	for (auto wire : module->wires()) {
-		if (wire->get_bool_attribute(ID::maximize) || wire->get_bool_attribute(ID::minimize)) {
+		if (wire->attributes.get_bool(ID::maximize) || wire->attributes.get_bool(ID::minimize)) {
 			wire_to_optimize_name = wire->name;
-			maximize = wire->get_bool_attribute(ID::maximize);
+			maximize = wire->attributes.get_bool(ID::maximize);
 			if (opt.nooptimize) {
 				if (maximize)
-					wire->set_bool_attribute(ID::maximize, false);
+					wire->attributes.set_bool(ID::maximize, false);
 				else
-					wire->set_bool_attribute(ID::minimize, false);
+					wire->attributes.set_bool(ID::minimize, false);
 			}
 		}
 	}

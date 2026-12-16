@@ -119,23 +119,23 @@ struct FlattenWorker
 		// Preserve original names via the hdlname attribute, but only for objects with a fully public name.
 		// If the '-scopename' option is used, also preserve the containing scope of private objects if their scope is fully public.
 		if (cell->name.isPublic()) {
-			if (object->has_attribute(ID::hdlname) || orig_object_name.isPublic()) {
+			if (object->attributes.has(ID::hdlname) || orig_object_name.isPublic()) {
 				std::string new_hdlname = cell_hdlname;
 				new_hdlname += ' ';
 
-				if (object->has_attribute(ID::hdlname)) {
-					new_hdlname += object->get_string_attribute(ID(hdlname));
+				if (object->attributes.has(ID::hdlname)) {
+					new_hdlname += object->attributes.get_string(ID(hdlname));
 				} else {
 					new_hdlname += cell->twines().unescaped_str(orig_object_name);
 				}
-				object->set_string_attribute(ID(hdlname), new_hdlname);
-			} else if (object->has_attribute(ID(scopename))) {
+				object->attributes.set_string(ID(hdlname), new_hdlname);
+			} else if (object->attributes.has(ID(scopename))) {
 				std::string new_scopename = cell_hdlname;
 				new_scopename += ' ';
-				new_scopename += object->get_string_attribute(ID(scopename));
-				object->set_string_attribute(ID(scopename), new_scopename);
+				new_scopename += object->attributes.get_string(ID(scopename));
+				object->attributes.set_string(ID(scopename), new_scopename);
 			} else if (create_scopename) {
-				object->set_string_attribute(ID::scopename, cell_scopename);
+				object->attributes.set_string(ID::scopename, cell_scopename);
 			}
 		}
 	}
@@ -146,7 +146,7 @@ struct FlattenWorker
 
 		if (cell->name.isPublic()) {
 			log_assert(!cell->name.empty());
-			cell_hdlname = cell->has_attribute(ID::hdlname) ? cell->get_string_attribute(ID(hdlname)) : cell->name.unescape();
+			cell_hdlname = cell->attributes.has(ID::hdlname) ? cell->attributes.get_string(ID(hdlname)) : cell->name.unescape();
 			cell_scopename = create_scopename ? cell->name.unescape() : std::string();
 		}
 
@@ -176,7 +176,7 @@ struct FlattenWorker
 				std::string wire_name = concat_name(cell, tpl_wire->name.str(), separator);
 				auto hwit = hier_wires.find(wire_name);
 				RTLIL::Wire *hier_wire = (hwit != hier_wires.end()) ? hwit->second : nullptr;
-				if (hier_wire != nullptr && hier_wire->get_bool_attribute(ID::hierconn)) {
+				if (hier_wire != nullptr && hier_wire->attributes.get_bool(ID::hierconn)) {
 					hier_wire->attributes.erase(ID::hierconn);
 					if (GetSize(hier_wire) < GetSize(tpl_wire)) {
 						log_warning("Widening signal %s.%s to match size of %s.%s (via %s.%s).\n",
@@ -361,7 +361,7 @@ struct FlattenWorker
 
 		dict<std::string, RTLIL::Wire*> hier_wires;
 		for (auto wire : module->wires())
-			if (wire->get_bool_attribute(ID::hierconn))
+			if (wire->attributes.get_bool(ID::hierconn))
 				hier_wires[wire->name.str()] = wire;
 
 		std::vector<RTLIL::Cell*> worklist = module->selected_cells();
@@ -379,7 +379,7 @@ struct FlattenWorker
 			if (tpl->get_blackbox_attribute(ignore_wb))
 				continue;
 
-			if (cell->get_bool_attribute(ID::keep_hierarchy) || tpl->get_bool_attribute(ID::keep_hierarchy)) {
+			if (cell->attributes.get_bool(ID::keep_hierarchy) || tpl->attributes.get_bool(ID::keep_hierarchy)) {
 				log("Keeping %s.%s (found keep_hierarchy attribute).\n", module, cell);
 				used_modules.insert(tpl);
 				continue;
@@ -490,7 +490,7 @@ struct FlattenPass : public Pass {
 		RTLIL::Module *top = nullptr;
 		if (design->full_selection())
 			for (auto module : design->modules())
-				if (module->get_bool_attribute(ID::top))
+				if (module->attributes.get_bool(ID::top))
 					top = module;
 
 		pool<RTLIL::Module*> used_modules;

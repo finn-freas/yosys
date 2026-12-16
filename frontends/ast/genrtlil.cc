@@ -413,7 +413,7 @@ struct AST_INTERNAL::ProcessGenerator
 		}
 
 		// create initial assignments for the temporary signals
-		if ((flag_nolatches || always->get_bool_attribute(ID::nolatches) || current_module->get_bool_attribute(ID::nolatches)) && !found_clocked_sync) {
+		if ((flag_nolatches || always->get_bool_attribute(ID::nolatches) || current_module->attributes.get_bool(ID::nolatches)) && !found_clocked_sync) {
 			subst_rvalue_map = subst_lvalue_from.to_sigbit_dict(RTLIL::SigSpec(RTLIL::State::Sx, GetSize(subst_lvalue_from)));
 		} else {
 			addChunkActions(current_case->actions, subst_lvalue_to, subst_lvalue_from, always.get());
@@ -602,7 +602,7 @@ struct AST_INTERNAL::ProcessGenerator
 		for (auto &lvalue_c : lvalue.chunks()) {
 			RTLIL::SigSpec lhs = lvalue_c;
 			RTLIL::SigSpec rhs = rvalue.extract(offset, lvalue_c.width);
-			if (inSyncRule && lvalue_c.wire && lvalue_c.wire->get_bool_attribute(ID::nosync))
+			if (inSyncRule && lvalue_c.wire && lvalue_c.wire->attributes.get_bool(ID::nosync))
 				rhs = RTLIL::SigSpec(RTLIL::State::Sx, rhs.size());
 			remove_unwanted_lvalue_bits(lhs, rhs);
 			actions.push_back({lhs, rhs, src_ref(ast)});
@@ -921,7 +921,7 @@ struct AST_INTERNAL::ProcessGenerator
 
 				RTLIL::Cell *cell = current_module->addCell(cellname, ID($check));
 				set_src(cell, ast);
-				cell->set_bool_attribute(ID(keep));
+				cell->attributes.set_bool(ID(keep));
 				import_ast_attributes(cell, ast);
 				cell->setParam(ID::FLAVOR, flavor);
 				cell->setParam(ID::TRG_WIDTH, triggers.size());
@@ -1402,7 +1402,7 @@ RTLIL::SigSpec AstNode::genRTLIL(int width_hint, bool sign_hint)
 		wire->port_id = port_id;
 		wire->port_input = true;
 		wire->port_output = true;
-		wire->set_bool_attribute(ID::is_interface);
+		wire->attributes.set_bool(ID::is_interface);
 		if (children.size() > 0) {
 			for(size_t i=0; i<children.size();i++) {
 				if(children[i]->type == AST_INTERFACEPORTTYPE) {
@@ -1472,8 +1472,8 @@ RTLIL::SigSpec AstNode::genRTLIL(int width_hint, bool sign_hint)
 
 			import_ast_attributes(wire, this);
 
-			if (is_wand) wire->set_bool_attribute(ID::wand);
-			if (is_wor)  wire->set_bool_attribute(ID::wor);
+			if (is_wand) wire->attributes.set_bool(ID::wand);
+			if (is_wor)  wire->attributes.set_bool(ID::wor);
 		}
 		break;
 
@@ -1558,7 +1558,7 @@ RTLIL::SigSpec AstNode::genRTLIL(int width_hint, bool sign_hint)
 			}
 			else if ((id2ast->type == AST_WIRE || id2ast->type == AST_AUTOWIRE || id2ast->type == AST_MEMORY) && current_module->wire(str_ref) != nullptr) {
 				RTLIL::Wire *current_wire = current_module->wire(str_ref);
-				if (current_wire->get_bool_attribute(ID::is_interface))
+				if (current_wire->attributes.get_bool(ID::is_interface))
 					is_interface = true;
 				// Ignore
 			}
@@ -1581,7 +1581,7 @@ RTLIL::SigSpec AstNode::genRTLIL(int width_hint, bool sign_hint)
 				RTLIL::Wire *dummy_wire = current_module->wire(dummy_wire_name);
 				if (!dummy_wire) {
 					dummy_wire = current_module->addWire(dummy_wire_name);
-					dummy_wire->set_bool_attribute(ID::is_interface);
+					dummy_wire->attributes.set_bool(ID::is_interface);
 				}
 				return dummy_wire;
 			}
@@ -2161,7 +2161,7 @@ RTLIL::SigSpec AstNode::genRTLIL(int width_hint, bool sign_hint)
 
 			// Set attribute 'module_not_derived' which will be cleared again after the hierarchy pass
 			if (cell->type.isPublic())
-				cell->set_bool_attribute(ID::module_not_derived);
+				cell->attributes.set_bool(ID::module_not_derived);
 
 			import_ast_attributes(cell, this);
 			if (cell->type == ID($specify2)) {

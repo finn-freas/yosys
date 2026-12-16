@@ -458,7 +458,7 @@ struct RecoverNamesWorker {
     void analyse_boxes()
     {
         for (auto mod : design->modules()) {
-            if (!mod->get_bool_attribute(ID::whitebox))
+            if (!mod->attributes.get_bool(ID::whitebox))
                 continue;
             bool is_comb = true;
             for (auto cell : mod->cells()) {

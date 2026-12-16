@@ -505,7 +505,7 @@ struct VerilogWriter
 			else
 				range = stringf(" [%d:%d]", wire->width - 1 + wire->start_offset, wire->start_offset);
 		} else {
-			if (wire->attributes.count(ID::single_bit_vector))
+			if (wire->attributes.has(ID::single_bit_vector))
 				range = stringf(" [%d:%d]", wire->start_offset, wire->start_offset);
 		}
 		std::string sign = wire->is_signed ? " signed" : "";
@@ -517,7 +517,7 @@ struct VerilogWriter
 			f << stringf("%s" "inout%s%s %s;\n", indent, sign, range, id(wire->name));
 		if (reg_wires.count(wire->name)) {
 			f << stringf("%s" "reg%s%s %s", indent, sign, range, id(wire->name));
-			if (wire->attributes.count(ID::init)) {
+			if (wire->attributes.has(ID::init)) {
 				f << stringf(" = ");
 				dump_const(f, wire->attributes.at(ID::init), ConstKind::Expr);
 			}
@@ -2470,7 +2470,7 @@ struct VerilogWriter
 		active_initdata.clear();
 
 		for (auto wire : module->wires())
-			if (wire->attributes.count(ID::init)) {
+			if (wire->attributes.has(ID::init)) {
 				SigSpec sig = active_sigmap(wire);
 				Const val = wire->attributes.at(ID::init);
 				for (int i = 0; i < GetSize(sig) && i < GetSize(val); i++)

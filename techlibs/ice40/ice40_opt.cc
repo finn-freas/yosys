@@ -123,7 +123,8 @@ static void run_ice40_opts(Module *module)
 				std::optional<Const> lut_name = export_attribute(cell, lut_name_attr);
 				if (lut_name) {
 					module->rename(cell, lut_name->decode_string());
-					dict<IdString, RTLIL::Const> old_attr(cell->attributes.begin(), cell->attributes.end());
+					dict<IdString, RTLIL::Const> old_attr = ExportedAttributes(cell).to_dict();
+					old_attr.erase(ID::src);
 					for (auto &[name, value] : old_attr)
 						remove_attribute(cell, name);
 					for (const auto &a : old_attr) {

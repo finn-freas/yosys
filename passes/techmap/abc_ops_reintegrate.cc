@@ -297,7 +297,7 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 	dict<IdString,std::vector<IdString>> box_ports;
 
 	for (auto m : design->modules()) {
-		if (!m->attributes.count(ID::abc9_box_id))
+		if (!m->attributes.has(ID::abc9_box_id))
 			continue;
 
 		auto r = box_ports.insert(m->name);
@@ -310,7 +310,7 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 		for (const auto &port_name : m->ports) {
 			auto w = m->wire(port_name);
 			log_assert(w);
-			if (w->get_bool_attribute(ID::abc9_carry)) {
+			if (w->attributes.get_bool(ID::abc9_carry)) {
 				log_assert(w->port_input != w->port_output);
 				if (w->port_input)
 					carry_in = port_name;
@@ -332,11 +332,11 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 		// Build a sigmap prioritising bits with (* init *)
 		initmap.set(module);
 		for (auto w : module->wires()) {
-			auto it = w->attributes.find(ID::init);
-			if (it == w->attributes.end())
+			if (!w->attributes.has(ID::init))
 				continue;
+			const Const &init = w->attributes.at(ID::init);
 			for (auto i = 0; i < GetSize(w); i++)
-				if (it->second[i] == State::S0 || it->second[i] == State::S1)
+				if (init[i] == State::S0 || init[i] == State::S1)
 					initmap.add(w);
 		}
 	}
@@ -349,14 +349,13 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 		// Short out (so that existing name can be preserved) and remove
 		//   $_DFF_[NP]_ cells since flop box already has all the information
 		//   we need to reconstruct them
-		if (dff_mode && cell->type.in(ID($_DFF_N_), ID($_DFF_P_)) && !cell->get_bool_attribute(ID::abc9_keep)) {
+		if (dff_mode && cell->type.in(ID($_DFF_N_), ID($_DFF_P_)) && !cell->attributes.get_bool(ID::abc9_keep)) {
 			SigBit Q = cell->getPort(ID::Q);
 			module->connect(Q, cell->getPort(ID::D));
 			module->remove(cell);
 			auto Qi = initmap(Q);
-			auto it = Qi.wire->attributes.find(ID::init);
-			if (it != Qi.wire->attributes.end())
-				it->second.set(Qi.offset, State::Sx);
+			if (Qi.wire->attributes.has(ID::init))
+				Qi.wire->attributes.at(ID::init).set(Qi.offset, State::Sx);
 		}
 		else if (cell->type.in(ID($_AND_), ID($_NOT_)))
 			module->remove(cell);
@@ -439,13 +438,13 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 		if (stdcell_mode && mapped_cell->type.in(ID($lut), ID($_AND_)))
 			unmapped_error(mapped_cell);
 
-		if (mapped_cell->type == ID($lut) || mapped_cell->get_bool_attribute(ID::abc9_cell)) {
+		if (mapped_cell->type == ID($lut) || mapped_cell->attributes.get_bool(ID::abc9_cell)) {
 			RTLIL::Cell *cell = module->addCell(remap(mapped_cell->name), mapped_cell->type);
 			RTLIL::copy_attr_dict(cell->parameters, mapped_cell->parameters, mapped_mod->design, design);
 			transfer_attributes(cell, mapped_cell);
 
-			if (design->scratchpad_get_bool("abc9.locations") && cell->has_attribute(ID::abc9_src)) {
-				auto abc9_srcs = cell->get_intvec_attribute(ID::abc9_src);
+			if (design->scratchpad_get_bool("abc9.locations") && cell->attributes.has(ID::abc9_src)) {
+				auto abc9_srcs = cell->attributes.get_intvec(ID::abc9_src);
 				auto src_pool = pool<std::string>{};
 				for (auto abc9_src : abc9_srcs) {
 					RTLIL::Wire* equiv_wire = nullptr;
@@ -547,7 +546,7 @@ void reintegrate(RTLIL::Module *module, bool dff_mode, bool stdcell_mode, std::s
 			SigSpec outputs = std::move(jt->second);
 			mapped_cell->connections_.erase(jt);
 
-			auto abc9_flop = box_module->get_bool_attribute(ID::abc9_flop);
+			auto abc9_flop = box_module->attributes.get_bool(ID::abc9_flop);
 			if (abc9_flop) {
 				// Link this sole flop box output to the output of the existing
 				//   flop box, so that any (public) signal it drives will be

@@ -2283,7 +2283,7 @@ struct AbcPass : public Pass {
 			initvals.set(&assign_map, mod);
 
 			for (auto wire : mod->wires())
-				if (wire->port_id > 0 || wire->get_bool_attribute(ID::keep))
+				if (wire->port_id > 0 || wire->attributes.get_bool(ID::keep))
 					assign_map.addVal(SigSpec(wire), AbcSigVal(true));
 
 			typedef tuple<bool, RTLIL::SigSpec, bool, RTLIL::SigSpec, bool, RTLIL::SigSpec, bool, RTLIL::SigSpec> clkdomain_t;

@@ -304,7 +304,7 @@ struct ProcArstPass : public Pass {
 						for (auto &act : sync->actions) {
 							RTLIL::SigSpec arst_sig, arst_val;
 							for (auto &chunk : act.lhs.chunks())
-								if (chunk.wire && chunk.wire->attributes.count(ID::init)) {
+								if (chunk.wire && chunk.wire->attributes.has(ID::init)) {
 									RTLIL::SigSpec value = chunk.wire->attributes.at(ID::init);
 									value.extend_u0(chunk.wire->width, false);
 									arst_sig.append(chunk);

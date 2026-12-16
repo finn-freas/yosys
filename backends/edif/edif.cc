@@ -190,7 +190,7 @@ struct EdifBackend : public Backend {
 
 		if (top_module_name.empty())
 			for (auto module : design->modules())
-				if (module->get_bool_attribute(ID::top))
+				if (module->attributes.get_bool(ID::top))
 					top_module_name = module->name.str();
 
 		for (auto module : design->modules())
@@ -388,8 +388,8 @@ struct EdifBackend : public Backend {
 					Wire *w2 = b2.wire;
 
 					{
-						int c1 = w1->get_bool_attribute(ID::keep);
-						int c2 = w2->get_bool_attribute(ID::keep);
+						int c1 = w1->attributes.get_bool(ID::keep);
+						int c2 = w2->attributes.get_bool(ID::keep);
 
 						if (c1 > c2) goto promote;
 						if (c1 < c2) goto nopromote;
@@ -555,7 +555,7 @@ struct EdifBackend : public Backend {
 
 			for (auto wire : module->wires())
 			{
-				if (!wire->get_bool_attribute(ID::keep))
+				if (!wire->attributes.get_bool(ID::keep))
 					continue;
 
 				for(int i = 0; i < wire->width; i++)

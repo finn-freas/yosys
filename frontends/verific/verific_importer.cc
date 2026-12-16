@@ -1418,19 +1418,19 @@ void VerificImporter::import_netlist(RTLIL::Design *design, Netlist *nl, std::ma
 
 	if (is_blackbox(nl)) {
 		log("Importing blackbox module %s.\n", module);
-		module->set_bool_attribute(ID::blackbox);
+		module->attributes.set_bool(ID::blackbox);
 	} else {
 		log("Importing module %s.\n", module);
 	}
 	import_attributes(module, nl, nl);
 	if (module->name.isPublic())
-		module->set_string_attribute(ID::hdlname, nl->CellBaseName());
-	module->set_string_attribute(ID(library), nl->Owner()->Owner()->Name());
+		module->attributes.set_string(ID::hdlname, nl->CellBaseName());
+	module->attributes.set_string(ID(library), nl->Owner()->Owner()->Name());
 #ifdef VERIFIC_VHDL_SUPPORT
 	if (nl->IsFromVhdl()) {
 		NameSpace name_space(0);
 		char *architecture_name = name_space.ReName(nl->Name()) ;
-		module->set_string_attribute(ID(architecture), (architecture_name) ? architecture_name : nl->Name());
+		module->attributes.set_string(ID(architecture), (architecture_name) ? architecture_name : nl->Name());
 	}
 #endif
 	const char *param_name ;
@@ -1456,7 +1456,7 @@ void VerificImporter::import_netlist(RTLIL::Design *design, Netlist *nl, std::ma
 
 	FOREACH_ATTRIBUTE(nl, mi, attr) {
 		if (!strcmp(attr->Key(), "noblackbox"))
-			module->set_bool_attribute(ID::blackbox, false);
+			module->attributes.set_bool(ID::blackbox, false);
 	}
 
 	FOREACH_PORT_OF_NETLIST(nl, mi, port)
@@ -1498,7 +1498,7 @@ void VerificImporter::import_netlist(RTLIL::Design *design, Netlist *nl, std::ma
 		wire->upto = portbus->IsUp();
 		import_attributes(wire, portbus, nl, portbus->Size());
 		if (portbus->Size() == 1)
-			wire->set_bool_attribute(ID::single_bit_vector);
+			wire->attributes.set_bool(ID::single_bit_vector);
 		SetIter si ;
 		Port *port ;
 		FOREACH_PORT_OF_PORTBUS(portbus, si, port) {
@@ -1702,7 +1702,7 @@ void VerificImporter::import_netlist(RTLIL::Design *design, Netlist *nl, std::ma
 			}
 			import_attributes(wire, netbus, nl, netbus->Size());
 			if (netbus->Size() == 1)
-				wire->set_bool_attribute(ID::single_bit_vector);
+				wire->attributes.set_bool(ID::single_bit_vector);
 
 			RTLIL::Const initval = Const(State::Sx, GetSize(wire));
 			bool initval_valid = false;
@@ -1789,7 +1789,7 @@ void VerificImporter::import_netlist(RTLIL::Design *design, Netlist *nl, std::ma
 		SigBit bit = net_map_at(it.first);
 		log_assert(bit.wire);
 
-		if (bit.wire->attributes.count(ID::init))
+		if (bit.wire->attributes.has(ID::init))
 			initval = bit.wire->attributes.at(ID::init);
 
 		if (GetSize(initval) < GetSize(bit.wire))
@@ -2247,7 +2247,7 @@ void VerificImporter::import_netlist(RTLIL::Design *design, Netlist *nl, std::ma
 
 		for (auto wire : module->wires())
 		{
-			if (!wire->attributes.count(ID::init))
+			if (!wire->attributes.has(ID::init))
 				continue;
 
 			Const &initval = wire->attributes.at(ID::init);
