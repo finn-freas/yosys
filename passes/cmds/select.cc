@@ -104,8 +104,27 @@ static bool match_attr_val(const RTLIL::Const &value, const std::string &pattern
 	log_abort();
 }
 
-static bool match_attr(const TwinePool &pool, const dict<IdString, RTLIL::Const> &attributes, const std::string &name_pat, const std::string &value_pat, char match_op)
+static bool match_specialized(const RTLIL::Design *design, const RTLIL::Module *owner, const RTLIL::AttrObject *obj, const std::string &name_pat, const std::string &value_pat, char match_op)
 {
+	if (obj == nullptr)
+		return false;
+	for (IdString id : RTLIL::specialized_attributes) {
+		std::string name_str = design->twines().str(id);
+		if (!patmatch(name_pat.c_str(), name_str.c_str()) && !patmatch(name_pat.c_str(), name_str.c_str() + 1))
+			continue;
+		std::optional<RTLIL::Const> value = AttrExport::one({owner, obj}, id);
+		if (value && match_attr_val(*value, value_pat, match_op))
+			return true;
+	}
+	return false;
+}
+
+template<typename Entries>
+static bool match_attr(const RTLIL::Design *design, const RTLIL::Module *owner, const RTLIL::AttrObject *obj, const Entries &attributes, const std::string &name_pat, const std::string &value_pat, char match_op)
+{
+	if (match_specialized(design, owner, obj, name_pat, value_pat, match_op))
+		return true;
+	const TwinePool &pool = design->twines();
 	if (name_pat.find('*') != std::string::npos || name_pat.find('?') != std::string::npos || name_pat.find('[') != std::string::npos) {
 		for (auto &it : attributes) {
 			std::string name = pool.str(it.first);
@@ -115,14 +134,11 @@ static bool match_attr(const TwinePool &pool, const dict<IdString, RTLIL::Const>
 				return true;
 		}
 	} else {
-		if (name_pat.size() > 0 && (name_pat[0] == '\\' || name_pat[0] == '$')) {
-			IdString key = pool.find(name_pat);
-			if (key != IdString::Null && attributes.count(key) && match_attr_val(attributes.at(key), value_pat, match_op))
+		IdString escaped = name_pat.size() > 0 && (name_pat[0] == '\\' || name_pat[0] == '$') ? pool.find(name_pat) : IdString::Null;
+		IdString unescaped = pool.find("\\" + name_pat);
+		for (auto &[name, value] : attributes)
+			if ((name == escaped || name == unescaped) && match_attr_val(value, value_pat, match_op))
 				return true;
-		}
-		IdString key = pool.find("\\" + name_pat);
-		if (key != IdString::Null && attributes.count(key) && match_attr_val(attributes.at(key), value_pat, match_op))
-			return true;
 	}
 	return false;
 }
@@ -1260,10 +1276,10 @@ struct SelectPass : public Pass {
 		log("        all processes with a name matching the given pattern\n");
 		log("\n");
 		log("    a:<pattern>\n");
-		log("        all objects with an attribute name matching the given pattern\n");
+		log("        all objects with an attribute or metadata name matching the given pattern\n");
 		log("\n");
 		log("    a:<pattern>=<pattern>\n");
-		log("        all objects with a matching attribute name-value-pair.\n");
+		log("        all objects with a matching attribute or metadata name-value-pair.\n");
 		log("        in addition to = also <, <=, >=, and > are supported\n");
 		log("\n");
 		log("    r:<pattern>, r:<pattern>=<pattern>\n");
