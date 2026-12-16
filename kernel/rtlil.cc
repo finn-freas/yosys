@@ -3139,8 +3139,12 @@ RTLIL::Process *RTLIL::Module::addProcess(RTLIL::IdString name, const RTLIL::Pro
 	if (src_design && src_design != design) {
 		walk_process_attr_objects(proc, [&](RTLIL::AttrObject *obj) {
 			dict<IdString, RTLIL::Const> attributes;
-			RTLIL::copy_attr_dict(attributes, obj->attributes, src_design, design);
-			obj->attributes = std::move(attributes);
+			RTLIL::copy_attr_dict(attributes, RTLIL::PlainAttributeAccess::of(obj->attributes), src_design, design);
+			RTLIL::PlainAttributeAccess::of(obj->attributes) = std::move(attributes);
+			AttrTransfer::copy_specialized({this, obj}, {other->module, obj});
+		});
+		proc->walk_specialized([&](RTLIL::SpecializedAttributes &attributes) {
+			attributes.set_src(design->srcs().copy_from(src_design->srcs(), attributes.get_src()));
 		});
 		for (auto *sync : proc->syncs)
 			for (auto &mwa : sync->mem_write_actions)
@@ -5801,7 +5805,8 @@ RTLIL::CaseRule *RTLIL::CaseRule::clone(RTLIL::Module *module) const
 	RTLIL::CaseRule *new_caserule = new RTLIL::CaseRule(module);
 	new_caserule->compare = compare;
 	new_caserule->actions = actions;
-	new_caserule->attributes = attributes;
+	static_cast<RTLIL::AttrObject &>(*new_caserule) = *this;
+	new_caserule->compare_attributes = compare_attributes;
 	for (auto &it : switches)
 		new_caserule->switches.push_back(it->clone(module));
 	return new_caserule;
@@ -5822,7 +5827,8 @@ RTLIL::SwitchRule *RTLIL::SwitchRule::clone(RTLIL::Module *module) const
 {
 	RTLIL::SwitchRule *new_switchrule = new RTLIL::SwitchRule(module);
 	new_switchrule->signal = signal;
-	new_switchrule->attributes = attributes;
+	static_cast<RTLIL::AttrObject &>(*new_switchrule) = *this;
+	new_switchrule->signal_attributes = signal_attributes;
 	for (auto &it : cases)
 		new_switchrule->cases.push_back(it->clone(module));
 	return new_switchrule;
