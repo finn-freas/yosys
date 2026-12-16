@@ -88,6 +88,8 @@ class PyosysClass:
 	:param name_pool: Whether this class's methods resolve names through its
 	    design's ``TwinePool``.
 	:param shared: Whether Python holds this class through a ``std::shared_ptr``.
+	:param flatten_only: Whether this class is only wrapped as part of the
+	    classes deriving from it, without a Python class of its own.
 	"""
 
 	name: str
@@ -102,6 +104,8 @@ class PyosysClass:
 	name_pool: bool = False
 
 	shared: bool = False
+
+	flatten_only: bool = False
 
 
 @dataclass
@@ -146,14 +150,9 @@ name_lookup_methods = frozenset(
 		"driverPort",
 		"getParam",
 		"getPort",
-		"get_bool_attribute",
-		"get_intvec_attribute",
-		"get_string_attribute",
-		"get_strpool_attribute",
 		"has",
 		"hasParam",
 		"hasPort",
-		"has_attribute",
 		"input",
 		"module",
 		"output",
@@ -179,6 +178,7 @@ pyosys_headers = [
 		[PyosysClass("CellType", hash_expr="s.type"), PyosysClass("CellTypes")],
 	),
 	PyosysHeader("kernel/consteval.h", [PyosysClass("ConstEval")]),
+	PyosysHeader("kernel/srcpool.h", [PyosysClass("SrcRef")]),
 	PyosysHeader(
 		"kernel/register.h",
 		[
@@ -193,7 +193,8 @@ pyosys_headers = [
 				string_expr="s.as_string()",
 				denylist=frozenset({"bits", "bitvectorize"}),
 			),
-			PyosysClass("AttrObject", denylist=frozenset({"get_blackbox_attribute"})),
+			PyosysClass("AttrObject", denylist=frozenset({"get_blackbox_attribute", "attributes", "has_attribute"})),
+			PyosysClass("ModuleChild", flatten_only=True, denylist=frozenset({"srcs"})),
 			PyosysClass("Selection"),
 			# PyosysClass("Monitor"), # Virtual methods, manually bridged
 			PyosysClass("CaseRule"),
@@ -240,6 +241,7 @@ pyosys_headers = [
 					{
 						"Pow",  # has no implementation
 						"selected_members",  # bound manually to keep names tied to the design
+						"srcs",
 					}
 				),
 			),
@@ -249,7 +251,7 @@ pyosys_headers = [
 				shared=True,
 				string_expr="std::to_string((size_t)&s)",  # there is no better identitification string for a Design for good reasons
 				hash_expr="s",
-				denylist=frozenset({"selected_whole_modules"}),  # deprecated
+				denylist=frozenset({"selected_whole_modules", "srcs"}),  # selected_whole_modules is deprecated
 			),
 		],
 	),
@@ -604,6 +606,12 @@ class PyosysWrapperGenerator:
 
 		self.register_containers(function)
 
+		if any(
+			self.type_basename(p.type) == "ConstantPlainAttributeName"
+			for p in function.parameters
+		):
+			return
+
 		definition_fn = "def"
 		if function.static:
 			definition_fn = "def_static"
@@ -718,6 +726,10 @@ class PyosysWrapperGenerator:
 		if isinstance(variable.type, Array) or variable.template:
 			return
 
+		if len(variable.name.segments) > 1:
+			# out-of-class definition of a static member
+			return
+
 		variable_basename = variable.name.segments[-1].format()
 		if variable_basename in global_denylist:
 			return
@@ -787,6 +799,8 @@ class PyosysWrapperGenerator:
 		]
 		basename = full_path.pop()
 		self.class_registry[basename] = (cls, metadata)
+		if metadata.flatten_only:
+			return
 
 		declaration_namespace = "::".join(full_path)
 		tpl_args = [basename]
