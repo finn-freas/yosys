@@ -334,7 +334,7 @@ void VerificImporter::import_attributes(dict<RTLIL::IdString, RTLIL::Const> &att
 			if (nl->IsFromVerilog()) {
 				auto const value = verific_const(type_name, v, nl, false);
 
-				attributes.emplace(module->twines().add(stringf("\\enum_value_%s", value.as_string())), RTLIL::escape_id(k));
+				AttrImport::one({module, target}, module->twines().add(stringf("\\enum_value_%s", value.as_string())), RTLIL::escape_id(k));
 			}
 #ifdef VERIFIC_VHDL_SUPPORT
 			else if (nl->IsFromVhdl()) {
@@ -347,7 +347,7 @@ void VerificImporter::import_attributes(dict<RTLIL::IdString, RTLIL::Const> &att
 						strncpy(q, p, l);
 						q[l] = '\0';
 						for(char *ptr = q; *ptr; ++ptr )*ptr = tolower(*ptr);
-						attributes.emplace(module->twines().add(stringf("\\enum_value_%s", q)), RTLIL::escape_id(k));
+						AttrImport::one({module, target}, module->twines().add(stringf("\\enum_value_%s", q)), RTLIL::escape_id(k));
 					} else {
 						auto *q = p+1;
 						for (; *q != '"'; q++)
@@ -364,7 +364,7 @@ void VerificImporter::import_attributes(dict<RTLIL::IdString, RTLIL::Const> &att
 							auto q = (char*)malloc(l+1-2);
 							strncpy(q, p+1, l-2);
 							q[l-2] = '\0';
-							attributes.emplace(module->twines().add(stringf("\\enum_value_%s", q)), RTLIL::escape_id(k));
+							AttrImport::one({module, target}, module->twines().add(stringf("\\enum_value_%s", q)), RTLIL::escape_id(k));
 							free(q);
 						}
 					}
