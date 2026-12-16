@@ -357,7 +357,8 @@ FfData FfData::slice(const std::vector<int> &bits) {
 	res.pol_srst = pol_srst;
 	res.pol_clr = pol_clr;
 	res.pol_set = pol_set;
-	res.attributes = attributes;
+	RTLIL::PlainAttributeAccess::of(res.attributes) = RTLIL::PlainAttributeAccess::of(attributes);
+	AttrTransfer::slice(&res, this, bits);
 	std::optional<Const::Builder> arst_bits;
 	if (has_arst)
 		arst_bits.emplace(bits.size());
